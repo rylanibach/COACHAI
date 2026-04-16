@@ -4,8 +4,7 @@ jest.mock('firebase/app', () => ({
   getApp: jest.fn(() => ({})),
 }));
 jest.mock('firebase/auth', () => ({
-  initializeAuth: jest.fn(() => ({})),
-  getReactNativePersistence: jest.fn(() => ({})),
+  getAuth: jest.fn(() => ({})),
 }));
 jest.mock('firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),

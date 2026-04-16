@@ -1,13 +1,6 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { initializeAuth, Auth, Persistence } from 'firebase/auth';
-// `getReactNativePersistence` exists at runtime (RN entry of firebase/auth)
-// but is not declared in the default types. See firebase/firebase-js-sdk#7584.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { getReactNativePersistence } = require('firebase/auth') as {
-  getReactNativePersistence: (storage: unknown) => Persistence;
-};
+import { getAuth, Auth } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
-import * as SecureStore from 'expo-secure-store';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '',
@@ -29,11 +22,12 @@ export function getFirebaseApp(): FirebaseApp {
   return app;
 }
 
+// Firebase JS SDK v11+ auto-detects React Native and uses AsyncStorage for
+// auth persistence when @react-native-async-storage/async-storage is installed.
+// See https://firebase.google.com/docs/auth/web/auth-state-persistence#react_native
 export function getFirebaseAuth(): Auth {
   if (!auth) {
-    auth = initializeAuth(getFirebaseApp(), {
-      persistence: getReactNativePersistence(SecureStore),
-    });
+    auth = getAuth(getFirebaseApp());
   }
   return auth;
 }
