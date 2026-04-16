@@ -1,5 +1,11 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { initializeAuth, getReactNativePersistence, Auth } from 'firebase/auth';
+import { initializeAuth, Auth, Persistence } from 'firebase/auth';
+// `getReactNativePersistence` exists at runtime (RN entry of firebase/auth)
+// but is not declared in the default types. See firebase/firebase-js-sdk#7584.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { getReactNativePersistence } = require('firebase/auth') as {
+  getReactNativePersistence: (storage: unknown) => Persistence;
+};
 import { getFirestore, Firestore } from 'firebase/firestore';
 import * as SecureStore from 'expo-secure-store';
 
