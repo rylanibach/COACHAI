@@ -4,7 +4,7 @@ import { useAI } from '@/src/hooks/useAI';
 import { useClients } from '@/src/hooks/useClients';
 import { useSessions } from '@/src/hooks/useSessions';
 import { AIOutputCard } from '@/src/components/AIOutputCard';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 import { formatDate } from '@/src/utils/formatters';
 
 export default function AIInsightsScreen() {
@@ -98,36 +98,35 @@ const styles = StyleSheet.create({
   content: { padding: 24, paddingBottom: 80 },
   heading: { fontSize: 24, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
   description: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 24 },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 6, marginTop: 16 },
+  label: { fontSize: 14, fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 18 },
   clientPicker: { flexDirection: 'row', marginBottom: 8 },
   clientChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 24,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     marginRight: 8,
+    ...SHADOWS.sm,
   },
-  clientChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  clientChipText: { fontSize: 14, color: COLORS.text },
-  clientChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  clientChipActive: { backgroundColor: COLORS.primaryDark },
+  clientChipText: { fontSize: 14, color: COLORS.text, fontWeight: '500' },
+  clientChipTextActive: { color: '#FFFFFF', fontWeight: '700' },
   clientInfo: {
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 16,
     marginTop: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    ...SHADOWS.sm,
   },
   clientInfoText: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 4 },
   generateButton: {
     height: 54,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,
+    ...SHADOWS.md,
   },
   generateButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });

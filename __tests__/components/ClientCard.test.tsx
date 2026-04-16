@@ -33,12 +33,18 @@ describe('ClientCard', () => {
     expect(getByText('Executive Coaching')).toBeTruthy();
   });
 
-  it('renders all tags', () => {
+  it('renders the client goals', () => {
     const { getByText } = render(
       <ClientCard client={mockClient} onPress={jest.fn()} />
     );
-    expect(getByText('executive')).toBeTruthy();
-    expect(getByText('leadership')).toBeTruthy();
+    expect(getByText('Become a better leader')).toBeTruthy();
+  });
+
+  it('renders the status label', () => {
+    const { getByText } = render(
+      <ClientCard client={mockClient} onPress={jest.fn()} />
+    );
+    expect(getByText('Active')).toBeTruthy();
   });
 
   it('renders the avatar with the first letter of the name', () => {
@@ -57,11 +63,12 @@ describe('ClientCard', () => {
     expect(onPress).toHaveBeenCalledWith('client-1');
   });
 
-  it('renders without tags when tags array is empty', () => {
-    const clientNoTags: Client = { ...mockClient, tags: [] };
-    const { getByText } = render(
-      <ClientCard client={clientNoTags} onPress={jest.fn()} />
+  it('renders without goals when goals is empty', () => {
+    const clientNoGoals: Client = { ...mockClient, goals: '' };
+    const { getByText, queryByText } = render(
+      <ClientCard client={clientNoGoals} onPress={jest.fn()} />
     );
     expect(getByText('Alice Johnson')).toBeTruthy();
+    expect(queryByText('Become a better leader')).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 interface AIOutputCardProps {
   content: string;
@@ -18,7 +18,9 @@ export function AIOutputCard({ content, title, onSave, onShare }: AIOutputCardPr
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Ionicons name="sparkles" size={18} color={COLORS.primary} />
+        <View style={styles.headerIconCircle}>
+          <Ionicons name="sparkles" size={18} color={COLORS.primary} />
+        </View>
         <Text style={styles.title}>{title}</Text>
       </View>
       <ScrollView style={styles.contentScroll}>
@@ -50,23 +52,35 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginTop: 16,
+    padding: 20,
+    marginTop: 20,
+    ...SHADOWS.md,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  title: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 14,
+  },
+  headerIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { fontSize: 17, fontWeight: '700', color: COLORS.text },
   contentScroll: { maxHeight: 400 },
   content: { fontSize: 14, color: COLORS.text, lineHeight: 22 },
   actions: {
     flexDirection: 'row',
-    gap: 16,
+    gap: 20,
     marginTop: 16,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 12,
+    borderTopColor: COLORS.borderLight,
+    paddingTop: 14,
   },
-  actionButton: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  actionText: { fontSize: 13, color: COLORS.primary, fontWeight: '500' },
+  actionButton: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  actionText: { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
 });

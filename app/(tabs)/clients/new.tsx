@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useClients } from '@/src/hooks/useClients';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 export default function NewClientScreen() {
   const router = useRouter();
@@ -61,57 +61,59 @@ export default function NewClientScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.sectionTitle}>Client Details</Text>
 
-        <Text style={styles.label}>Name *</Text>
-        <TextInput
-          style={styles.input}
-          value={name}
-          onChangeText={setName}
-          placeholder="Full name"
-          placeholderTextColor={COLORS.textSecondary}
-          autoCapitalize="words"
-        />
+        <View style={styles.formCard}>
+          <Text style={styles.label}>Name *</Text>
+          <TextInput
+            style={styles.input}
+            value={name}
+            onChangeText={setName}
+            placeholder="Full name"
+            placeholderTextColor={COLORS.textLight}
+            autoCapitalize="words"
+          />
 
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="email@example.com"
-          placeholderTextColor={COLORS.textSecondary}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="email@example.com"
+            placeholderTextColor={COLORS.textLight}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
 
-        <Text style={styles.label}>Phone</Text>
-        <TextInput
-          style={styles.input}
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="Phone number"
-          placeholderTextColor={COLORS.textSecondary}
-          keyboardType="phone-pad"
-        />
+          <Text style={styles.label}>Phone</Text>
+          <TextInput
+            style={styles.input}
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="Phone number"
+            placeholderTextColor={COLORS.textLight}
+            keyboardType="phone-pad"
+          />
 
-        <Text style={styles.label}>Coaching Type</Text>
-        <TextInput
-          style={styles.input}
-          value={coachingType}
-          onChangeText={setCoachingType}
-          placeholder="e.g. Executive, Life, Career"
-          placeholderTextColor={COLORS.textSecondary}
-        />
+          <Text style={styles.label}>Coaching Type</Text>
+          <TextInput
+            style={styles.input}
+            value={coachingType}
+            onChangeText={setCoachingType}
+            placeholder="e.g. Executive, Life, Career"
+            placeholderTextColor={COLORS.textLight}
+          />
 
-        <Text style={styles.label}>Goals</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          value={goals}
-          onChangeText={setGoals}
-          placeholder="What does this client want to achieve?"
-          placeholderTextColor={COLORS.textSecondary}
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-        />
+          <Text style={styles.label}>Goals</Text>
+          <TextInput
+            style={[styles.input, styles.multiline]}
+            value={goals}
+            onChangeText={setGoals}
+            placeholder="What does this client want to achieve?"
+            placeholderTextColor={COLORS.textLight}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+          />
+        </View>
 
         <TouchableOpacity
           style={[styles.saveButton, saving && styles.saveButtonDisabled]}
@@ -140,34 +142,40 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: COLORS.text,
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  formCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 20,
+    ...SHADOWS.sm,
   },
   label: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
-    marginBottom: 6,
-    marginTop: 12,
+    marginBottom: 8,
+    marginTop: 16,
   },
   input: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    padding: 12,
+    borderWidth: 0,
+    borderRadius: 12,
+    padding: 14,
     fontSize: 16,
     color: COLORS.text,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
   multiline: {
     height: 100,
-    paddingTop: 12,
+    paddingTop: 14,
   },
   saveButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 14,
     padding: 16,
     alignItems: 'center',
-    marginTop: 28,
+    marginTop: 24,
+    ...SHADOWS.md,
   },
   saveButtonDisabled: {
     opacity: 0.6,
@@ -175,6 +183,6 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

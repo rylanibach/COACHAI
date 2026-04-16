@@ -11,7 +11,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ClientCard } from '@/src/components/ClientCard';
 import { useClients } from '@/src/hooks/useClients';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { Client } from '@/src/models';
 
 export default function ClientsScreen() {
@@ -40,7 +40,9 @@ export default function ClientsScreen() {
         contentContainerStyle={clients.length === 0 ? styles.emptyContainer : styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="people-outline" size={64} color={COLORS.border} />
+            <View style={styles.emptyIconCircle}>
+              <Ionicons name="people-outline" size={48} color={COLORS.primaryLight} />
+            </View>
             <Text style={styles.emptyTitle}>No clients yet</Text>
             <Text style={styles.emptySubtitle}>
               Tap the + button to add your first client.
@@ -62,16 +64,17 @@ export default function ClientsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
   listContent: {
-    paddingVertical: 8,
+    paddingTop: 16,
+    paddingBottom: 100,
   },
   emptyContainer: {
     flexGrow: 1,
@@ -83,11 +86,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     marginTop: 100,
   },
+  emptyIconCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
   emptyTitle: {
     fontSize: 22,
     fontWeight: 'bold',
     color: COLORS.text,
-    marginTop: 16,
   },
   emptySubtitle: {
     fontSize: 15,
@@ -102,13 +113,9 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.primaryDark,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
+    ...SHADOWS.lg,
   },
 });

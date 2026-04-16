@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert 
 import { useAI } from '@/src/hooks/useAI';
 import { useClients } from '@/src/hooks/useClients';
 import { AIOutputCard } from '@/src/components/AIOutputCard';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { ContentType, CoachingFramework } from '@/src/models';
 
 export default function AIContentScreen() {
@@ -73,50 +73,52 @@ export default function AIContentScreen() {
         ))}
       </ScrollView>
 
-      <Text style={styles.label}>Content Type</Text>
-      <View style={styles.row}>
-        {contentTypes.map((ct) => (
-          <TouchableOpacity
-            key={ct.value}
-            style={[styles.typeButton, contentType === ct.value && styles.typeButtonActive]}
-            onPress={() => setContentType(ct.value)}
-          >
-            <Text style={[styles.typeText, contentType === ct.value && styles.typeTextActive]}>
-              {ct.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View style={styles.formCard}>
+        <Text style={styles.label}>Content Type</Text>
+        <View style={styles.row}>
+          {contentTypes.map((ct) => (
+            <TouchableOpacity
+              key={ct.value}
+              style={[styles.typeButton, contentType === ct.value && styles.typeButtonActive]}
+              onPress={() => setContentType(ct.value)}
+            >
+              <Text style={[styles.typeText, contentType === ct.value && styles.typeTextActive]}>
+                {ct.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {contentType === 'worksheet' && (
+          <>
+            <Text style={styles.label}>Framework</Text>
+            <View style={styles.row}>
+              {frameworks.map((f) => (
+                <TouchableOpacity
+                  key={f.value}
+                  style={[styles.typeButton, framework === f.value && styles.typeButtonActive]}
+                  onPress={() => setFramework(f.value)}
+                >
+                  <Text style={[styles.typeText, framework === f.value && styles.typeTextActive]}>
+                    {f.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
+
+        <Text style={styles.label}>Additional Context (optional)</Text>
+        <TextInput
+          style={[styles.input, styles.textArea]}
+          value={context}
+          onChangeText={setContext}
+          placeholder="Recent session notes or specific focus areas..."
+          multiline
+          numberOfLines={4}
+          placeholderTextColor={COLORS.textLight}
+        />
       </View>
-
-      {contentType === 'worksheet' && (
-        <>
-          <Text style={styles.label}>Framework</Text>
-          <View style={styles.row}>
-            {frameworks.map((f) => (
-              <TouchableOpacity
-                key={f.value}
-                style={[styles.typeButton, framework === f.value && styles.typeButtonActive]}
-                onPress={() => setFramework(f.value)}
-              >
-                <Text style={[styles.typeText, framework === f.value && styles.typeTextActive]}>
-                  {f.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </>
-      )}
-
-      <Text style={styles.label}>Additional Context (optional)</Text>
-      <TextInput
-        style={[styles.input, styles.textArea]}
-        value={context}
-        onChangeText={setContext}
-        placeholder="Recent session notes or specific focus areas..."
-        multiline
-        numberOfLines={4}
-        placeholderTextColor={COLORS.textSecondary}
-      />
 
       <TouchableOpacity
         style={styles.generateButton}
@@ -149,50 +151,53 @@ const styles = StyleSheet.create({
   content: { padding: 24, paddingBottom: 80 },
   heading: { fontSize: 24, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
   description: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 24 },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 6, marginTop: 16 },
+  label: { fontSize: 14, fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 18 },
+  formCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 20,
+    ...SHADOWS.sm,
+  },
   input: {
     height: 50,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderWidth: 0,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     color: COLORS.text,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
-  textArea: { height: 120, paddingTop: 12, textAlignVertical: 'top' },
+  textArea: { height: 120, paddingTop: 14, textAlignVertical: 'top' },
   picker: { flexDirection: 'row', marginBottom: 8 },
   chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 24,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     marginRight: 8,
+    ...SHADOWS.sm,
   },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  chipText: { fontSize: 14, color: COLORS.text },
-  chipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  chipActive: { backgroundColor: COLORS.primaryDark },
+  chipText: { fontSize: 14, color: COLORS.text, fontWeight: '500' },
+  chipTextActive: { color: '#FFFFFF', fontWeight: '700' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   typeButton: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: 12,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
-  typeButtonActive: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
-  typeText: { fontSize: 14, color: COLORS.textSecondary },
-  typeTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  typeButtonActive: { backgroundColor: COLORS.primaryDark },
+  typeText: { fontSize: 14, color: COLORS.textSecondary, fontWeight: '500' },
+  typeTextActive: { color: '#FFFFFF', fontWeight: '700' },
   generateButton: {
     height: 54,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,
+    ...SHADOWS.md,
   },
   generateButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });

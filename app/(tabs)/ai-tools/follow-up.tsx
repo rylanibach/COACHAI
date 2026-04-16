@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert 
 import { useAI } from '@/src/hooks/useAI';
 import { useClients } from '@/src/hooks/useClients';
 import { AIOutputCard } from '@/src/components/AIOutputCard';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 type Tone = 'professional' | 'warm' | 'casual';
 
@@ -76,41 +76,43 @@ export default function AIFollowUpScreen() {
         ))}
       </ScrollView>
 
-      <Text style={styles.label}>Session Notes / Summary *</Text>
-      <TextInput
-        style={[styles.input, styles.textArea]}
-        value={sessionNotes}
-        onChangeText={setSessionNotes}
-        placeholder="Paste your session notes or write a summary..."
-        multiline
-        numberOfLines={5}
-        placeholderTextColor={COLORS.textSecondary}
-      />
+      <View style={styles.formCard}>
+        <Text style={styles.label}>Session Notes / Summary *</Text>
+        <TextInput
+          style={[styles.input, styles.textArea]}
+          value={sessionNotes}
+          onChangeText={setSessionNotes}
+          placeholder="Paste your session notes or write a summary..."
+          multiline
+          numberOfLines={5}
+          placeholderTextColor={COLORS.textLight}
+        />
 
-      <Text style={styles.label}>Action Items (one per line)</Text>
-      <TextInput
-        style={[styles.input, styles.textAreaSmall]}
-        value={actionItems}
-        onChangeText={setActionItems}
-        placeholder={'Complete worksheet\nPractice delegation\nRead chapter 5'}
-        multiline
-        numberOfLines={3}
-        placeholderTextColor={COLORS.textSecondary}
-      />
+        <Text style={styles.label}>Action Items (one per line)</Text>
+        <TextInput
+          style={[styles.input, styles.textAreaSmall]}
+          value={actionItems}
+          onChangeText={setActionItems}
+          placeholder={'Complete worksheet\nPractice delegation\nRead chapter 5'}
+          multiline
+          numberOfLines={3}
+          placeholderTextColor={COLORS.textLight}
+        />
 
-      <Text style={styles.label}>Tone</Text>
-      <View style={styles.toneRow}>
-        {tones.map((t) => (
-          <TouchableOpacity
-            key={t.value}
-            style={[styles.toneButton, tone === t.value && styles.toneButtonActive]}
-            onPress={() => setTone(t.value)}
-          >
-            <Text style={[styles.toneText, tone === t.value && styles.toneTextActive]}>
-              {t.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+        <Text style={styles.label}>Tone</Text>
+        <View style={styles.toneRow}>
+          {tones.map((t) => (
+            <TouchableOpacity
+              key={t.value}
+              style={[styles.toneButton, tone === t.value && styles.toneButtonActive]}
+              onPress={() => setTone(t.value)}
+            >
+              <Text style={[styles.toneText, tone === t.value && styles.toneTextActive]}>
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       <TouchableOpacity style={styles.generateButton} onPress={handleGenerate} disabled={loading}>
@@ -129,53 +131,56 @@ const styles = StyleSheet.create({
   content: { padding: 24, paddingBottom: 80 },
   heading: { fontSize: 24, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
   description: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 24 },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 6, marginTop: 16 },
+  label: { fontSize: 14, fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 18 },
+  formCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 20,
+    ...SHADOWS.sm,
+  },
   input: {
     height: 50,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderWidth: 0,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     color: COLORS.text,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
-  textArea: { height: 140, paddingTop: 12, textAlignVertical: 'top' },
-  textAreaSmall: { height: 90, paddingTop: 12, textAlignVertical: 'top' },
+  textArea: { height: 140, paddingTop: 14, textAlignVertical: 'top' },
+  textAreaSmall: { height: 90, paddingTop: 14, textAlignVertical: 'top' },
   clientPicker: { flexDirection: 'row', marginBottom: 8 },
   clientChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 24,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     marginRight: 8,
+    ...SHADOWS.sm,
   },
-  clientChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  clientChipText: { fontSize: 14, color: COLORS.text },
-  clientChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  clientChipActive: { backgroundColor: COLORS.primaryDark },
+  clientChipText: { fontSize: 14, color: COLORS.text, fontWeight: '500' },
+  clientChipTextActive: { color: '#FFFFFF', fontWeight: '700' },
   toneRow: { flexDirection: 'row', gap: 8 },
   toneButton: {
     flex: 1,
     height: 44,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
-  toneButtonActive: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
-  toneText: { fontSize: 14, color: COLORS.textSecondary },
-  toneTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  toneButtonActive: { backgroundColor: COLORS.primaryDark },
+  toneText: { fontSize: 14, color: COLORS.textSecondary, fontWeight: '500' },
+  toneTextActive: { color: '#FFFFFF', fontWeight: '700' },
   generateButton: {
     height: 54,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,
+    ...SHADOWS.md,
   },
   generateButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });

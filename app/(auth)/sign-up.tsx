@@ -9,13 +9,16 @@ import {
   TextInput,
   View,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { Link } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/hooks/useAuth';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 export default function SignUpScreen() {
   const { signUp } = useAuth();
+  const insets = useSafeAreaInsets();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,61 +49,84 @@ export default function SignUpScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View style={styles.inner}>
-        <Text style={styles.title}>CoachAI</Text>
-        <Text style={styles.subtitle}>Create your account</Text>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+      >
+        {/* Gradient-like header area */}
+        <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
+          <Text style={styles.headerTitle}>CoachAI</Text>
+          <Text style={styles.headerTagline}>Start managing smarter today</Text>
+        </View>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Full name"
-          placeholderTextColor={COLORS.textSecondary}
-          value={displayName}
-          onChangeText={setDisplayName}
-          autoCapitalize="words"
-          textContentType="name"
-        />
+        {/* White card with form */}
+        <View style={styles.card}>
+          <Text style={styles.formTitle}>Get started</Text>
+          <Text style={styles.formSubtitle}>Create your free account</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor={COLORS.textSecondary}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="emailAddress"
-        />
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Full name</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Jane Smith"
+              placeholderTextColor={COLORS.textLight}
+              value={displayName}
+              onChangeText={setDisplayName}
+              autoCapitalize="words"
+              textContentType="name"
+            />
+          </View>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor={COLORS.textSecondary}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          textContentType="newPassword"
-        />
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Email</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="you@example.com"
+              placeholderTextColor={COLORS.textLight}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType="emailAddress"
+            />
+          </View>
 
-        <Pressable
-          style={[styles.button, submitting && styles.buttonDisabled]}
-          onPress={handleSignUp}
-          disabled={submitting}
-        >
-          {submitting
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.buttonText}>Create Account</Text>
-          }
-        </Pressable>
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="At least 6 characters"
+              placeholderTextColor={COLORS.textLight}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              textContentType="newPassword"
+            />
+          </View>
 
-        <Link href="/(auth)/sign-in" asChild>
-          <Pressable style={styles.linkContainer}>
-            <Text style={styles.linkText}>
-              Already have an account? <Text style={styles.linkAccent}>Sign in</Text>
-            </Text>
+          <Pressable
+            style={[styles.button, submitting && styles.buttonDisabled]}
+            onPress={handleSignUp}
+            disabled={submitting}
+          >
+            {submitting
+              ? <ActivityIndicator color="#fff" />
+              : <Text style={styles.buttonText}>Create Account</Text>
+            }
           </Pressable>
-        </Link>
-      </View>
+
+          <Link href="/(auth)/sign-in" asChild>
+            <Pressable style={styles.linkContainer}>
+              <Text style={styles.linkText}>
+                Already have an account?{' '}
+                <Text style={styles.linkAccent}>Sign in</Text>
+              </Text>
+            </Pressable>
+          </Link>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -108,56 +134,93 @@ export default function SignUpScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.primary,
   },
-  inner: {
-    flex: 1,
-    justifyContent: 'center',
+  scrollContent: {
+    flexGrow: 1,
+  },
+  header: {
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
+    paddingBottom: 48,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    minHeight: '35%',
   },
-  title: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: COLORS.primary,
+  headerTitle: {
+    fontSize: 42,
+    fontWeight: '800',
+    color: COLORS.textOnPrimary,
     textAlign: 'center',
+    letterSpacing: -0.5,
     marginBottom: 8,
   },
-  subtitle: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
+  headerTagline: {
+    fontSize: 17,
+    color: 'rgba(255,255,255,0.8)',
     textAlign: 'center',
-    marginBottom: 40,
+  },
+  card: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+    paddingBottom: 40,
+    ...SHADOWS.lg,
+  },
+  formTitle: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 4,
+  },
+  formSubtitle: {
+    fontSize: 15,
+    color: COLORS.textSecondary,
+    marginBottom: 28,
+  },
+  inputContainer: {
+    marginBottom: 18,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: 6,
   },
   input: {
     height: 52,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
+    backgroundColor: COLORS.background,
+    borderWidth: 0,
+    borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     color: COLORS.text,
-    marginBottom: 16,
   },
   button: {
-    height: 52,
-    backgroundColor: COLORS.primary,
-    borderRadius: 10,
+    height: 54,
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
-    marginBottom: 24,
+    marginBottom: 28,
+    ...SHADOWS.md,
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   buttonText: {
     color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   linkContainer: {
     alignItems: 'center',
+    paddingVertical: 8,
   },
   linkText: {
     fontSize: 15,
@@ -165,6 +228,6 @@ const styles = StyleSheet.create({
   },
   linkAccent: {
     color: COLORS.primary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

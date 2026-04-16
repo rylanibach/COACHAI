@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS } from '@/src/utils/constants';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { Client } from '@/src/models';
 
 const STATUS_COLORS: Record<Client['status'], string> = {
@@ -10,6 +11,25 @@ const STATUS_COLORS: Record<Client['status'], string> = {
   archived: COLORS.textSecondary,
 };
 
+const STATUS_LABELS: Record<Client['status'], string> = {
+  active: 'Active',
+  paused: 'Paused',
+  completed: 'Completed',
+  archived: 'Archived',
+};
+
+const AVATAR_COLORS = [
+  '#2563EB', '#7C3AED', '#06B6D4', '#10B981', '#F59E0B', '#EF4444', '#EC4899',
+];
+
+function getAvatarColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
 interface ClientCardProps {
   client: Client;
   onPress: (id: string) => void;
@@ -18,6 +38,8 @@ interface ClientCardProps {
 export function ClientCard({ client, onPress }: ClientCardProps) {
   const initial = client.name.charAt(0).toUpperCase();
   const statusColor = STATUS_COLORS[client.status] || COLORS.textSecondary;
+  const statusLabel = STATUS_LABELS[client.status] || client.status;
+  const avatarBg = getAvatarColor(client.name);
 
   return (
     <TouchableOpacity
@@ -26,24 +48,29 @@ export function ClientCard({ client, onPress }: ClientCardProps) {
       activeOpacity={0.7}
     >
       <View style={styles.row}>
-        <View style={styles.avatar}>
+        {/* Left: Avatar */}
+        <View style={[styles.avatar, { backgroundColor: avatarBg }]}>
           <Text style={styles.avatarText}>{initial}</Text>
         </View>
+
+        {/* Middle: Info */}
         <View style={styles.info}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name}>{client.name}</Text>
+          <Text style={styles.name} numberOfLines={1}>{client.name}</Text>
+          {client.coachingType ? (
+            <Text style={styles.coachingType} numberOfLines={1}>{client.coachingType}</Text>
+          ) : null}
+          {client.goals ? (
+            <Text style={styles.goals} numberOfLines={1}>{client.goals}</Text>
+          ) : null}
+        </View>
+
+        {/* Right: Status + Chevron */}
+        <View style={styles.rightSection}>
+          <View style={styles.statusBadge}>
             <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+            <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
           </View>
-          <Text style={styles.coachingType}>{client.coachingType}</Text>
-          {client.tags.length > 0 && (
-            <View style={styles.tagsRow}>
-              {client.tags.map((tag) => (
-                <View key={tag} style={styles.tag}>
-                  <Text style={styles.tagText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-          )}
+          <Ionicons name="chevron-forward" size={20} color={COLORS.textLight} />
         </View>
       </View>
     </TouchableOpacity>
@@ -52,78 +79,65 @@ export function ClientCard({ client, onPress }: ClientCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.background,
-    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
     padding: 16,
     marginHorizontal: 16,
-    marginVertical: 6,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    marginBottom: 12,
+    ...SHADOWS.sm,
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 14,
   },
   avatarText: {
     color: '#FFFFFF',
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   info: {
     flex: 1,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    marginRight: 12,
   },
   name: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.text,
-    flex: 1,
-  },
-  statusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginLeft: 8,
   },
   coachingType: {
     fontSize: 14,
     color: COLORS.textSecondary,
     marginTop: 2,
   },
-  tagsRow: {
+  goals: {
+    fontSize: 13,
+    color: COLORS.textLight,
+    marginTop: 2,
+  },
+  rightSection: {
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  statusBadge: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 8,
+    alignItems: 'center',
     gap: 6,
   },
-  tag: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
-  tagText: {
+  statusText: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    fontWeight: '600',
   },
 });

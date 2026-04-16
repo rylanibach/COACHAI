@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert 
 import { useAI } from '@/src/hooks/useAI';
 import { useClients } from '@/src/hooks/useClients';
 import { AIOutputCard } from '@/src/components/AIOutputCard';
-import { COLORS } from '@/src/utils/constants';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 export default function AINotesScreen() {
   const { clients } = useClients();
@@ -66,27 +66,29 @@ export default function AINotesScreen() {
         ))}
       </ScrollView>
 
-      <Text style={styles.label}>Session Notes *</Text>
-      <TextInput
-        style={[styles.input, styles.textArea]}
-        value={rawNotes}
-        onChangeText={setRawNotes}
-        placeholder="Type your raw session notes, bullet points, or key observations..."
-        multiline
-        numberOfLines={8}
-        placeholderTextColor={COLORS.textSecondary}
-      />
+      <View style={styles.formCard}>
+        <Text style={styles.label}>Session Notes *</Text>
+        <TextInput
+          style={[styles.input, styles.textArea]}
+          value={rawNotes}
+          onChangeText={setRawNotes}
+          placeholder="Type your raw session notes, bullet points, or key observations..."
+          multiline
+          numberOfLines={8}
+          placeholderTextColor={COLORS.textLight}
+        />
 
-      <View style={styles.row}>
-        <View style={styles.halfField}>
-          <Text style={styles.label}>Duration (min)</Text>
-          <TextInput
-            style={styles.input}
-            value={duration}
-            onChangeText={setDuration}
-            keyboardType="numeric"
-            placeholderTextColor={COLORS.textSecondary}
-          />
+        <View style={styles.row}>
+          <View style={styles.halfField}>
+            <Text style={styles.label}>Duration (min)</Text>
+            <TextInput
+              style={styles.input}
+              value={duration}
+              onChangeText={setDuration}
+              keyboardType="numeric"
+              placeholderTextColor={COLORS.textLight}
+            />
+          </View>
         </View>
       </View>
 
@@ -104,40 +106,45 @@ const styles = StyleSheet.create({
   content: { padding: 24, paddingBottom: 80 },
   heading: { fontSize: 24, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
   description: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 24 },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 6, marginTop: 16 },
+  label: { fontSize: 14, fontWeight: '700', color: COLORS.text, marginBottom: 8, marginTop: 18 },
+  formCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 20,
+    ...SHADOWS.sm,
+  },
   input: {
     height: 50,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderWidth: 0,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     color: COLORS.text,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
-  textArea: { height: 180, paddingTop: 12, textAlignVertical: 'top' },
+  textArea: { height: 180, paddingTop: 14, textAlignVertical: 'top' },
   clientPicker: { flexDirection: 'row', marginBottom: 8 },
   clientChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 24,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     marginRight: 8,
+    ...SHADOWS.sm,
   },
-  clientChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  clientChipText: { fontSize: 14, color: COLORS.text },
-  clientChipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  clientChipActive: { backgroundColor: COLORS.primaryDark },
+  clientChipText: { fontSize: 14, color: COLORS.text, fontWeight: '500' },
+  clientChipTextActive: { color: '#FFFFFF', fontWeight: '700' },
   row: { flexDirection: 'row', gap: 12 },
   halfField: { flex: 1 },
   generateButton: {
     height: 54,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,
+    ...SHADOWS.md,
   },
   generateButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });
