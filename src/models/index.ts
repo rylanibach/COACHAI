@@ -90,10 +90,23 @@ export interface GeneratedContent {
 
 // Two-sided platform models
 
+export interface Conversation {
+  id: string;               // coachId_athleteId
+  coachId: string;
+  athleteId: string;
+  coachName: string;
+  athleteName: string;
+  lastMessage: string;
+  lastMessageAt: Date;
+  lastSenderId: string;
+  unreadCount: number;      // unread for the current viewer
+}
+
 export interface Message {
   id: string;
   conversationId: string;   // coachId_athleteId
   senderId: string;
+  senderName: string;
   text: string;
   read: boolean;
   createdAt: Date;
@@ -125,9 +138,13 @@ export interface ExerciseSet {
 export interface NutritionLog {
   id: string;
   athleteId: string;
-  date: string;  // YYYY-MM-DD
+  date: Date;
   meals: Meal[];
-  waterOz: number;
+  totalCalories: number;
+  totalProtein: number;
+  totalCarbs: number;
+  totalFat: number;
+  waterGlasses: number;
   createdAt: Date;
 }
 

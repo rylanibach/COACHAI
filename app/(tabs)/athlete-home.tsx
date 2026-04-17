@@ -1,7 +1,9 @@
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/hooks/useAuth';
+import { makeConversationId } from '@/src/hooks/useMessages';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -14,21 +16,30 @@ const TODAY = new Date().toLocaleDateString('en-US', {
 
 export default function AthleteHomeScreen() {
   const { user } = useAuth();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const firstName = user?.displayName?.split(' ')[0] || 'Athlete';
   const hasCoach = Boolean(user?.coachId);
 
   function handleLogWorkout() {
-    Alert.alert('Log Workout', 'Workout logging coming soon!');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router.push('/(tabs)/workout/log' as any);
   }
 
   function handleLogMeal() {
-    Alert.alert('Log Meal', 'Meal logging coming soon!');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router.push('/(tabs)/nutrition/log' as any);
   }
 
   function handleMessageCoach() {
-    Alert.alert('Message Coach', 'Messaging coming soon!');
+    if (!user?.coachId || !user?.id) {
+      Alert.alert('No Coach', 'Connect with a coach first to send messages.');
+      return;
+    }
+    const conversationId = makeConversationId(user.coachId, user.id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router.push(`/(tabs)/messages/${conversationId}` as any);
   }
 
   function handleFindCoach() {

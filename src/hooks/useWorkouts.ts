@@ -1,0 +1,73 @@
+import { useState, useEffect, useCallback } from 'react';
+import {
+  collection,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+  addDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
+import { getDb } from '../services/firebase';
+import type { WorkoutLog, Exercise } from '../models';
+
+function fromFirestore<T>(snap: { id: string; data: () => Record<string, unknown> }): T {
+  const data = snap.data();
+  const converted: Record<string, unknown> = { id: snap.id };
+  for (const [key, val] of Object.entries(data)) {
+    if (val instanceof Timestamp) {
+      converted[key] = val.toDate();
+    } else {
+      converted[key] = val;
+    }
+  }
+  return converted as T;
+}
+
+export function useWorkouts(athleteId: string) {
+  const [workouts, setWorkouts] = useState<WorkoutLog[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!athleteId) return;
+    const db = getDb();
+    const q = query(
+      collection(db, 'workouts'),
+      where('athleteId', '==', athleteId),
+      orderBy('date', 'desc'),
+    );
+
+    const unsubscribe = onSnapshot(q, (snap) => {
+      setWorkouts(snap.docs.map((d) => fromFirestore<WorkoutLog>(d)));
+      setLoading(false);
+    }, () => setLoading(false));
+
+    return unsubscribe;
+  }, [athleteId]);
+
+  const logWorkout = useCallback(async (params: {
+    athleteId: string;
+    title: string;
+    exercises: Exercise[];
+    notes: string;
+    durationMinutes: number;
+    date: Date;
+  }) => {
+    const db = getDb();
+    await addDoc(collection(db, 'workouts'), {
+      ...params,
+      date: params.date,
+      createdAt: serverTimestamp(),
+    });
+  }, []);
+
+  const deleteWorkout = useCallback(async (id: string) => {
+    const db = getDb();
+    await deleteDoc(doc(db, 'workouts', id));
+  }, []);
+
+  return { workouts, loading, logWorkout, deleteWorkout };
+}

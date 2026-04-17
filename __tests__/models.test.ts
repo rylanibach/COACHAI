@@ -17,6 +17,7 @@ describe('Models', () => {
       email: 'coach@example.com',
       displayName: 'Jane Coach',
       photoURL: null,
+      role: 'coach',
       subscriptionTier: 'free',
       createdAt: new Date(),
     };

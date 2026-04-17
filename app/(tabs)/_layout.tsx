@@ -93,6 +93,17 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
+        name="messages"
+        options={{
+          title: 'Messages',
+          headerShown: false,
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={focused ? 26 : 22} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',
@@ -103,11 +114,10 @@ export default function TabLayout() {
         }}
       />
 
-      {/* Hide the athlete-home from tab bar — it renders inside index */}
-      <Tabs.Screen
-        name="athlete-home"
-        options={{ href: null }}
-      />
+      {/* Hidden routes — accessed via router.push from within the app */}
+      <Tabs.Screen name="athlete-home" options={{ href: null }} />
+      <Tabs.Screen name="workout" options={{ href: null }} />
+      <Tabs.Screen name="nutrition" options={{ href: null }} />
     </Tabs>
   );
 }
