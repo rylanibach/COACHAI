@@ -51,8 +51,8 @@ export default function SignInScreen() {
       >
         {/* Gradient-like header area */}
         <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
-          <Text style={styles.headerTitle}>CoachAI</Text>
-          <Text style={styles.headerTagline}>Your AI-powered coaching assistant</Text>
+          <Text style={styles.headerTitle}>FitCoach</Text>
+          <Text style={styles.headerTagline}>Train smarter. Grow faster.</Text>
         </View>
 
         {/* White card with form */}

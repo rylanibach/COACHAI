@@ -1,0 +1,413 @@
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '@/src/hooks/useAuth';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
+
+type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
+
+const TODAY = new Date().toLocaleDateString('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+});
+
+export default function AthleteHomeScreen() {
+  const { user } = useAuth();
+  const insets = useSafeAreaInsets();
+
+  const firstName = user?.displayName?.split(' ')[0] || 'Athlete';
+  const hasCoach = Boolean(user?.coachId);
+
+  function handleLogWorkout() {
+    Alert.alert('Log Workout', 'Workout logging coming soon!');
+  }
+
+  function handleLogMeal() {
+    Alert.alert('Log Meal', 'Meal logging coming soon!');
+  }
+
+  function handleMessageCoach() {
+    Alert.alert('Message Coach', 'Messaging coming soon!');
+  }
+
+  function handleFindCoach() {
+    Alert.alert('Find a Coach', 'Coach discovery coming soon!');
+  }
+
+  return (
+    <View style={styles.container}>
+      {/* Bold green header */}
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+        <Text style={styles.greeting}>Hey, {firstName}! 👋</Text>
+        <Text style={styles.dateText}>{TODAY}</Text>
+      </View>
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Today's Summary */}
+        <Text style={styles.sectionTitle}>Today's Summary</Text>
+        <View style={[styles.summaryCard, SHADOWS.md]}>
+          <SummaryRow
+            icon="flame"
+            iconColor={COLORS.secondary}
+            label="Calories"
+            value="0 / 2,000 kcal"
+          />
+          <View style={styles.divider} />
+          <SummaryRow
+            icon="barbell"
+            iconColor={COLORS.primary}
+            label="Workout"
+            value="Not started"
+            valueColor={COLORS.textLight}
+          />
+          <View style={styles.divider} />
+          <SummaryRow
+            icon="water"
+            iconColor="#0EA5E9"
+            label="Water"
+            value="0 / 8 glasses"
+            valueColor={COLORS.textLight}
+          />
+        </View>
+
+        {/* Quick Log Buttons */}
+        <Text style={styles.sectionTitle}>Quick Log</Text>
+        <View style={styles.quickLogRow}>
+          <QuickLogButton
+            icon="barbell"
+            label="Log Workout"
+            color={COLORS.primary}
+            bgColor={COLORS.primary + '18'}
+            onPress={handleLogWorkout}
+          />
+          <QuickLogButton
+            icon="restaurant"
+            label="Log Meal"
+            color={COLORS.secondary}
+            bgColor={COLORS.secondary + '18'}
+            onPress={handleLogMeal}
+          />
+          <QuickLogButton
+            icon="chatbubble-ellipses"
+            label="Message Coach"
+            color="#7C3AED"
+            bgColor="#7C3AED18"
+            onPress={handleMessageCoach}
+          />
+        </View>
+
+        {/* Your Coach */}
+        <Text style={styles.sectionTitle}>Your Coach</Text>
+        {hasCoach ? (
+          <View style={[styles.coachCard, SHADOWS.sm]}>
+            <View style={styles.coachAvatar}>
+              <Ionicons name="person" size={28} color={COLORS.textOnPrimary} />
+            </View>
+            <View style={styles.coachInfo}>
+              <Text style={styles.coachName}>Your Coach</Text>
+              <Text style={styles.coachSub}>Personal trainer</Text>
+            </View>
+            <View style={styles.connectedBadge}>
+              <Text style={styles.connectedText}>Connected</Text>
+            </View>
+          </View>
+        ) : (
+          <View style={[styles.findCoachCard, SHADOWS.sm]}>
+            <Ionicons name="search" size={24} color={COLORS.primary} />
+            <View style={styles.findCoachText}>
+              <Text style={styles.findCoachTitle}>No coach yet</Text>
+              <Text style={styles.findCoachSub}>Connect with a certified FitCoach trainer</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.findCoachButton}
+              onPress={handleFindCoach}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.findCoachButtonText}>Find</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Streak card */}
+        <View style={[styles.streakCard, SHADOWS.md]}>
+          <Text style={styles.streakEmoji}>🔥</Text>
+          <View style={styles.streakTextWrap}>
+            <Text style={styles.streakTitle}>Day 1 of your journey</Text>
+            <Text style={styles.streakSub}>Every great athlete started somewhere. Keep going!</Text>
+          </View>
+        </View>
+
+        <View style={{ height: 32 }} />
+      </ScrollView>
+    </View>
+  );
+}
+
+/* ─── Sub-components ─────────────────────────────────────────────────── */
+
+function SummaryRow({
+  icon,
+  iconColor,
+  label,
+  value,
+  valueColor,
+}: {
+  icon: IoniconsName;
+  iconColor: string;
+  label: string;
+  value: string;
+  valueColor?: string;
+}) {
+  return (
+    <View style={styles.summaryRow}>
+      <View style={[styles.summaryIconCircle, { backgroundColor: iconColor + '18' }]}>
+        <Ionicons name={icon} size={18} color={iconColor} />
+      </View>
+      <Text style={styles.summaryLabel}>{label}</Text>
+      <Text style={[styles.summaryValue, valueColor ? { color: valueColor } : undefined]}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function QuickLogButton({
+  icon,
+  label,
+  color,
+  bgColor,
+  onPress,
+}: {
+  icon: IoniconsName;
+  label: string;
+  color: string;
+  bgColor: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={[styles.quickLogCard, SHADOWS.sm]}
+      onPress={onPress}
+      activeOpacity={0.75}
+    >
+      <View style={[styles.quickLogIcon, { backgroundColor: bgColor }]}>
+        <Ionicons name={icon} size={22} color={color} />
+      </View>
+      <Text style={styles.quickLogLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+/* ─── Styles ─────────────────────────────────────────────────────────── */
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  header: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+  },
+  greeting: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: COLORS.textOnPrimary,
+  },
+  dateText: {
+    fontSize: 14,
+    color: COLORS.textOnPrimary,
+    opacity: 0.8,
+    marginTop: 4,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 20,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 12,
+    marginTop: 4,
+  },
+
+  /* Summary card */
+  summaryCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+    marginBottom: 28,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    gap: 12,
+  },
+  summaryIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  summaryLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+    color: COLORS.text,
+  },
+  summaryValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+  },
+
+  /* Quick log */
+  quickLogRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 28,
+  },
+  quickLogCard: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: 'center',
+    gap: 10,
+  },
+  quickLogIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickLogLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+  },
+
+  /* Coach card (connected) */
+  coachCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginBottom: 28,
+  },
+  coachAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  coachInfo: {
+    flex: 1,
+  },
+  coachName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  coachSub: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  connectedBadge: {
+    backgroundColor: COLORS.successLight,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  connectedText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.success,
+  },
+
+  /* Find coach card */
+  findCoachCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginBottom: 28,
+  },
+  findCoachText: {
+    flex: 1,
+  },
+  findCoachTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  findCoachSub: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  findCoachButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  findCoachButtonText: {
+    color: COLORS.textOnPrimary,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  /* Streak card */
+  streakCard: {
+    backgroundColor: COLORS.secondary,
+    borderRadius: 16,
+    padding: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginTop: 4,
+  },
+  streakEmoji: {
+    fontSize: 36,
+  },
+  streakTextWrap: {
+    flex: 1,
+  },
+  streakTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  streakSub: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.85)',
+    marginTop: 4,
+    lineHeight: 18,
+  },
+});

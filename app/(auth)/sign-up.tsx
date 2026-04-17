@@ -10,21 +10,49 @@ import {
   View,
   ActivityIndicator,
   ScrollView,
+  TouchableOpacity,
 } from 'react-native';
 import { Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/hooks/useAuth';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
+import type { UserRole } from '@/src/models';
+
+type RoleOption = { role: UserRole; label: string; subtitle: string; icon: React.ComponentProps<typeof Ionicons>['name']; color: string };
+
+const ROLES: RoleOption[] = [
+  {
+    role: 'coach',
+    label: 'Coach / Trainer',
+    subtitle: 'Manage clients, track sessions, use AI tools',
+    icon: 'trophy',
+    color: COLORS.primary,
+  },
+  {
+    role: 'athlete',
+    label: 'Athlete / Client',
+    subtitle: 'Track workouts, log nutrition, connect with a coach',
+    icon: 'barbell',
+    color: COLORS.secondary,
+  },
+];
 
 export default function SignUpScreen() {
   const { signUp } = useAuth();
   const insets = useSafeAreaInsets();
+  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSignUp() {
+    if (!selectedRole) {
+      Alert.alert('Choose your role', 'Please select whether you are a Coach or Athlete.');
+      return;
+    }
     if (!displayName.trim() || !email.trim() || !password) {
       Alert.alert('Missing fields', 'Please fill in all fields.');
       return;
@@ -35,7 +63,7 @@ export default function SignUpScreen() {
     }
     try {
       setSubmitting(true);
-      await signUp(email.trim(), password, displayName.trim());
+      await signUp(email.trim(), password, displayName.trim(), selectedRole, inviteCode.trim() || undefined);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Sign-up failed. Please try again.';
       Alert.alert('Sign-up failed', message);
@@ -53,18 +81,46 @@ export default function SignUpScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         bounces={false}
+        showsVerticalScrollIndicator={false}
       >
-        {/* Gradient-like header area */}
-        <View style={[styles.header, { paddingTop: insets.top + 40 }]}>
-          <Text style={styles.headerTitle}>CoachAI</Text>
-          <Text style={styles.headerTagline}>Start managing smarter today</Text>
+        {/* Header */}
+        <View style={[styles.header, { paddingTop: insets.top + 32 }]}>
+          <Text style={styles.appName}>FitCoach</Text>
+          <Text style={styles.headerTagline}>Train smarter. Grow faster.</Text>
         </View>
 
-        {/* White card with form */}
+        {/* Form card */}
         <View style={styles.card}>
-          <Text style={styles.formTitle}>Get started</Text>
-          <Text style={styles.formSubtitle}>Create your free account</Text>
+          <Text style={styles.formTitle}>Create account</Text>
+          <Text style={styles.formSubtitle}>Who are you joining as?</Text>
 
+          {/* Role selector */}
+          <View style={styles.roleRow}>
+            {ROLES.map((r) => {
+              const active = selectedRole === r.role;
+              return (
+                <TouchableOpacity
+                  key={r.role}
+                  style={[styles.roleCard, active && { borderColor: r.color, borderWidth: 2, backgroundColor: r.color + '08' }]}
+                  onPress={() => setSelectedRole(r.role)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.roleIconCircle, { backgroundColor: r.color + '18' }]}>
+                    <Ionicons name={r.icon} size={22} color={r.color} />
+                  </View>
+                  <Text style={[styles.roleLabel, active && { color: r.color }]}>{r.label}</Text>
+                  <Text style={styles.roleSubtitle}>{r.subtitle}</Text>
+                  {active && (
+                    <View style={[styles.checkCircle, { backgroundColor: r.color }]}>
+                      <Ionicons name="checkmark" size={12} color="#fff" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Fields */}
           <View style={styles.inputContainer}>
             <Text style={styles.inputLabel}>Full name</Text>
             <TextInput
@@ -106,10 +162,31 @@ export default function SignUpScreen() {
             />
           </View>
 
+          {selectedRole === 'athlete' && (
+            <View style={styles.inputContainer}>
+              <Text style={styles.inputLabel}>
+                Coach invite code{' '}
+                <Text style={styles.optional}>(optional)</Text>
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. COACH-XK9P"
+                placeholderTextColor={COLORS.textLight}
+                value={inviteCode}
+                onChangeText={setInviteCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+              />
+              <Text style={styles.inputHint}>
+                Don't have one? You can find a coach after signing up.
+              </Text>
+            </View>
+          )}
+
           <Pressable
-            style={[styles.button, submitting && styles.buttonDisabled]}
+            style={[styles.button, (!selectedRole || submitting) && styles.buttonDisabled]}
             onPress={handleSignUp}
-            disabled={submitting}
+            disabled={!selectedRole || submitting}
           >
             {submitting
               ? <ActivityIndicator color="#fff" />
@@ -132,33 +209,25 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.primary,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
+  container: { flex: 1, backgroundColor: COLORS.primary },
+  scrollContent: { flexGrow: 1 },
   header: {
     backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
-    paddingBottom: 48,
+    paddingBottom: 36,
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    minHeight: '35%',
   },
-  headerTitle: {
-    fontSize: 42,
+  appName: {
+    fontSize: 40,
     fontWeight: '800',
-    color: COLORS.textOnPrimary,
-    textAlign: 'center',
-    letterSpacing: -0.5,
-    marginBottom: 8,
+    color: '#fff',
+    letterSpacing: -1,
+    marginBottom: 6,
   },
   headerTagline: {
-    fontSize: 17,
-    color: 'rgba(255,255,255,0.8)',
-    textAlign: 'center',
+    fontSize: 16,
+    color: 'rgba(255,255,255,0.75)',
+    fontWeight: '500',
   },
   card: {
     flex: 1,
@@ -167,11 +236,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     paddingHorizontal: 24,
     paddingTop: 32,
-    paddingBottom: 40,
-    ...SHADOWS.lg,
+    paddingBottom: 48,
   },
   formTitle: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '700',
     color: COLORS.text,
     marginBottom: 4,
@@ -179,25 +247,74 @@ const styles = StyleSheet.create({
   formSubtitle: {
     fontSize: 15,
     color: COLORS.textSecondary,
-    marginBottom: 28,
+    marginBottom: 20,
   },
-  inputContainer: {
-    marginBottom: 18,
+  roleRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
   },
+  roleCard: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    position: 'relative',
+  },
+  roleIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  roleLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 4,
+  },
+  roleSubtitle: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    lineHeight: 16,
+  },
+  checkCircle: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  inputContainer: { marginBottom: 16 },
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
     marginBottom: 6,
   },
+  optional: {
+    fontWeight: '400',
+    color: COLORS.textSecondary,
+  },
   input: {
     height: 52,
     backgroundColor: COLORS.background,
-    borderWidth: 0,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
     color: COLORS.text,
+  },
+  inputHint: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 6,
   },
   button: {
     height: 54,
@@ -206,28 +323,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
-    marginBottom: 28,
+    marginBottom: 24,
     ...SHADOWS.md,
   },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
+  buttonDisabled: { opacity: 0.5 },
   buttonText: {
     color: '#fff',
     fontSize: 17,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
-  linkContainer: {
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  linkText: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-  },
-  linkAccent: {
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
+  linkContainer: { alignItems: 'center', paddingVertical: 8 },
+  linkText: { fontSize: 15, color: COLORS.textSecondary },
+  linkAccent: { color: COLORS.primary, fontWeight: '700' },
 });

@@ -3,13 +3,28 @@ export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
 export type SessionMood = 'positive' | 'neutral' | 'challenging' | null;
 export type CoachingFramework = 'grow' | 'wheel-of-life' | 'smart-goals' | 'values-clarification';
 export type ContentType = 'homework' | 'action-plan' | 'worksheet';
+export type UserRole = 'coach' | 'athlete';
 
 export interface User {
   id: string;
   email: string;
   displayName: string;
   photoURL: string | null;
+  role: UserRole;
   subscriptionTier: 'free' | 'pro' | 'premium';
+  // Coach fields
+  bio?: string;
+  specialties?: string[];
+  hourlyRate?: number;
+  location?: string;
+  locationCoords?: { lat: number; lng: number };
+  isDiscoverable?: boolean;
+  // Athlete fields
+  coachId?: string;       // connected coach's userId
+  inviteCode?: string;    // the code they used to join
+  height?: number;        // cm
+  weight?: number;        // kg
+  fitnessGoals?: string;
   createdAt: Date;
 }
 
@@ -70,5 +85,70 @@ export interface GeneratedContent {
   type: ContentType;
   framework: CoachingFramework | null;
   content: string;
+  createdAt: Date;
+}
+
+// Two-sided platform models
+
+export interface Message {
+  id: string;
+  conversationId: string;   // coachId_athleteId
+  senderId: string;
+  text: string;
+  read: boolean;
+  createdAt: Date;
+}
+
+export interface WorkoutLog {
+  id: string;
+  athleteId: string;
+  date: Date;
+  title: string;
+  exercises: Exercise[];
+  notes: string;
+  durationMinutes: number;
+  createdAt: Date;
+}
+
+export interface Exercise {
+  name: string;
+  sets: ExerciseSet[];
+}
+
+export interface ExerciseSet {
+  reps?: number;
+  weight?: number;   // kg
+  duration?: number; // seconds for timed exercises
+  completed: boolean;
+}
+
+export interface NutritionLog {
+  id: string;
+  athleteId: string;
+  date: string;  // YYYY-MM-DD
+  meals: Meal[];
+  waterOz: number;
+  createdAt: Date;
+}
+
+export interface Meal {
+  name: string;
+  calories: number;
+  protein: number;  // grams
+  carbs: number;    // grams
+  fat: number;      // grams
+  time: string;     // HH:MM
+}
+
+export interface Payment {
+  id: string;
+  athleteId: string;
+  coachId: string;
+  amount: number;         // total in cents
+  platformFee: number;    // our cut in cents (e.g. 15%)
+  coachPayout: number;    // coach gets in cents
+  status: 'pending' | 'completed' | 'refunded';
+  description: string;
+  stripePaymentIntentId?: string;
   createdAt: Date;
 }

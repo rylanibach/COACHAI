@@ -1,23 +1,23 @@
 export const COLORS = {
-  // Primary brand — bold blue gradient feel
-  primary: '#2563EB',        // vibrant blue (was indigo)
-  primaryDark: '#1D4ED8',
-  primaryLight: '#60A5FA',
-  primaryGradientStart: '#2563EB',
-  primaryGradientEnd: '#7C3AED',  // blue-to-purple gradient
+  // Primary brand — emerald green (health, vitality, energy)
+  primary: '#059669',
+  primaryDark: '#047857',
+  primaryLight: '#34D399',
+  primaryGradientStart: '#059669',
+  primaryGradientEnd: '#0EA5E9',  // green-to-sky-blue gradient
 
-  // Secondary
-  secondary: '#06B6D4',      // cyan accent
-  secondaryLight: '#67E8F9',
+  // Secondary — orange (energy, motivation)
+  secondary: '#F97316',
+  secondaryLight: '#FED7AA',
 
   // Backgrounds
-  background: '#F1F5F9',     // light gray instead of pure white (like the screenshots)
+  background: '#F8FAFC',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
 
   // Text
   text: '#0F172A',
-  textSecondary: '#64748B',
+  textSecondary: '#475569',
   textLight: '#94A3B8',
   textOnPrimary: '#FFFFFF',
 
@@ -26,7 +26,7 @@ export const COLORS = {
   borderLight: '#F1F5F9',
 
   // Status
-  success: '#10B981',
+  success: '#059669',
   successLight: '#D1FAE5',
   warning: '#F59E0B',
   warningLight: '#FEF3C7',
@@ -41,23 +41,23 @@ export const SHADOWS = {
   sm: {
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 2,
   },
   md: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowRadius: 12,
+    elevation: 4,
   },
   lg: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowRadius: 24,
+    elevation: 8,
   },
 } as const;
 

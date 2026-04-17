@@ -1,9 +1,13 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SHADOWS } from '@/src/utils/constants';
 import { Platform } from 'react-native';
+import { COLORS, SHADOWS } from '@/src/utils/constants';
+import { useAuth } from '@/src/hooks/useAuth';
 
 export default function TabLayout() {
+  const { user } = useAuth();
+  const isAthlete = user?.role === 'athlete';
+
   return (
     <Tabs
       screenOptions={{
@@ -16,41 +20,24 @@ export default function TabLayout() {
             ios: {
               shadowColor: COLORS.shadow,
               shadowOffset: { width: 0, height: -2 },
-              shadowOpacity: 0.06,
-              shadowRadius: 8,
+              shadowOpacity: 0.08,
+              shadowRadius: 12,
             },
-            android: {
-              elevation: 8,
-            },
+            android: { elevation: 8 },
           }),
           height: Platform.OS === 'ios' ? 88 : 64,
           paddingTop: 8,
         },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-          marginTop: 2,
-        },
-        tabBarIconStyle: {
-          marginTop: 2,
-        },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
         headerStyle: {
           backgroundColor: COLORS.surface,
           ...Platform.select({
-            ios: {
-              shadowColor: 'transparent',
-            },
-            android: {
-              elevation: 0,
-            },
+            ios: { shadowColor: 'transparent' },
+            android: { elevation: 0 },
           }),
         },
-        headerTitleStyle: {
-          fontSize: 17,
-          fontWeight: '700',
-          color: COLORS.text,
-        },
-        headerTintColor: COLORS.text,
+        headerTitleStyle: { fontSize: 17, fontWeight: '700', color: COLORS.text },
+        headerTintColor: COLORS.primary,
       }}
     >
       <Tabs.Screen
@@ -59,68 +46,67 @@ export default function TabLayout() {
           title: 'Home',
           headerShown: false,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'home' : 'home-outline'}
-              size={focused ? 26 : 22}
-              color={color}
-            />
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={focused ? 26 : 22} color={color} />
           ),
         }}
       />
+
+      {/* Hide client management tabs for athletes */}
       <Tabs.Screen
         name="clients"
         options={{
-          title: 'Clients',
+          title: isAthlete ? 'Progress' : 'Clients',
           headerShown: false,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name={focused ? 'people' : 'people-outline'}
+              name={isAthlete ? (focused ? 'fitness' : 'fitness-outline') : (focused ? 'people' : 'people-outline')}
               size={focused ? 26 : 22}
               color={color}
             />
           ),
         }}
       />
+
       <Tabs.Screen
         name="calendar"
         options={{
-          title: 'Calendar',
+          title: isAthlete ? 'Schedule' : 'Calendar',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'calendar' : 'calendar-outline'}
-              size={focused ? 26 : 22}
-              color={color}
-            />
+            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={focused ? 26 : 22} color={color} />
           ),
         }}
       />
+
       <Tabs.Screen
         name="ai-tools"
         options={{
-          title: 'AI Tools',
+          title: isAthlete ? 'Nutrition' : 'AI Tools',
           headerShown: false,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name={focused ? 'sparkles' : 'sparkles-outline'}
+              name={isAthlete ? (focused ? 'nutrition' : 'nutrition-outline') : (focused ? 'sparkles' : 'sparkles-outline')}
               size={focused ? 26 : 22}
               color={color}
             />
           ),
         }}
       />
+
       <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',
           headerShown: false,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'settings' : 'settings-outline'}
-              size={focused ? 26 : 22}
-              color={color}
-            />
+            <Ionicons name={focused ? 'settings' : 'settings-outline'} size={focused ? 26 : 22} color={color} />
           ),
         }}
+      />
+
+      {/* Hide the athlete-home from tab bar — it renders inside index */}
+      <Tabs.Screen
+        name="athlete-home"
+        options={{ href: null }}
       />
     </Tabs>
   );

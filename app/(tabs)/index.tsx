@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useClients } from '@/src/hooks/useClients';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
+import AthleteHomeScreen from './athlete-home';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -52,6 +53,8 @@ export default function HomeScreen() {
   const { clients } = useClients();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  if (user?.role === 'athlete') return <AthleteHomeScreen />;
 
   const activeClients = clients.filter((c) => c.status === 'active');
   const firstName = user?.displayName?.split(' ')[0] || 'Coach';
