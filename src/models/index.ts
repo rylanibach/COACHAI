@@ -88,6 +88,24 @@ export interface GeneratedContent {
   createdAt: Date;
 }
 
+export type AppointmentStatus = 'scheduled' | 'completed' | 'cancelled';
+
+export interface Appointment {
+  id: string;
+  coachId: string;
+  coachName: string;
+  athleteId: string | null;   // null = manually-added client (no app account)
+  clientId: string | null;    // non-null = manually-added client
+  clientName: string;         // display name regardless of type
+  title: string;
+  date: Date;
+  durationMinutes: number;
+  location: string;
+  notes: string;
+  status: AppointmentStatus;
+  createdAt: Date;
+}
+
 // Two-sided platform models
 
 export interface CoachRequest {

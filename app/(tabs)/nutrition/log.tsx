@@ -54,6 +54,7 @@ export default function LogMealScreen() {
   const { user } = useAuth();
   const { logMeal } = useNutrition(user?.id ?? '');
   const [meals, setMeals] = useState<EditableMeal[]>([{ ...BLANK_MEAL }]);
+  const [waterGlasses, setWaterGlasses] = useState(0);
   const [saving, setSaving] = useState(false);
 
   function addMeal() {
@@ -122,7 +123,7 @@ export default function LogMealScreen() {
         totalProtein: totals.protein,
         totalCarbs: totals.carbs,
         totalFat: totals.fat,
-        waterGlasses: 0,
+        waterGlasses,
       });
       router.back();
     } catch {
@@ -245,6 +246,31 @@ export default function LogMealScreen() {
             />
           </View>
         ))}
+
+        {/* Water tracking */}
+        <View style={[styles.mealCard, SHADOWS.sm]}>
+          <View style={styles.mealCardHeader}>
+            <Ionicons name="water-outline" size={20} color="#0EA5E9" />
+            <Text style={[styles.mealCardTitle, { color: '#0EA5E9' }]}>Water Intake</Text>
+            <Text style={styles.waterCount}>{waterGlasses} / 8 glasses</Text>
+          </View>
+          <View style={styles.waterRow}>
+            {[...Array(8)].map((_, i) => (
+              <TouchableOpacity
+                key={i}
+                style={[styles.waterGlass, i < waterGlasses && styles.waterGlassFilled]}
+                onPress={() => setWaterGlasses(i < waterGlasses ? i : i + 1)}
+              >
+                <Ionicons
+                  name={i < waterGlasses ? 'water' : 'water-outline'}
+                  size={24}
+                  color={i < waterGlasses ? '#0EA5E9' : COLORS.border}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Text style={styles.waterHint}>Tap glasses to log — tap again to reduce</Text>
+        </View>
 
         {/* Add another meal */}
         <TouchableOpacity style={styles.addMealButton} onPress={addMeal}>
@@ -376,4 +402,10 @@ const styles = StyleSheet.create({
   },
   saveButtonDisabled: { opacity: 0.6 },
   saveButtonText: { fontSize: 17, fontWeight: '700', color: '#fff' },
+
+  waterCount: { fontSize: 13, fontWeight: '700', color: '#0EA5E9' },
+  waterRow: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 8 },
+  waterGlass: { padding: 6 },
+  waterGlassFilled: {},
+  waterHint: { fontSize: 11, color: COLORS.textLight, textAlign: 'center', marginTop: 4 },
 });

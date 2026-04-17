@@ -5,8 +5,11 @@ import { COLORS } from '@/src/utils/constants';
 import { useAuth } from '@/src/hooks/useAuth';
 
 export default function TabLayout() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const isAthlete = user?.role === 'athlete';
+
+  // Guard: don't render Tabs during logout transition to prevent duplicate-screen error
+  if (loading || !user) return null;
 
   return (
     <Tabs

@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
-  FlatList,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,12 +20,14 @@ import { makeConversationId } from '@/src/hooks/useMessages';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { Client, CoachRequest, User } from '@/src/models';
 
-const AVATAR_COLORS = ['#059669','#0EA5E9','#8B5CF6','#F97316','#EF4444','#EC4899'];
+const AVATAR_COLORS = ['#059669', '#0EA5E9', '#8B5CF6', '#F97316', '#EF4444', '#EC4899'];
 function avatarColor(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
+
+type Tab = 'all' | 'requests';
 
 export default function ClientsScreen() {
   const router = useRouter();
@@ -36,18 +37,12 @@ export default function ClientsScreen() {
   const { athletes, loading: athletesLoading } = useConnectedAthletes(user?.id ?? '');
   const { respondToRequest } = useSendCoachRequest();
   const insets = useSafeAreaInsets();
-  const [activeTab, setActiveTab] = useState<'clients' | 'athletes' | 'requests'>('clients');
-  const activeCount = clients.filter((c) => c.status === 'active').length;
+  const [activeTab, setActiveTab] = useState<Tab>('all');
 
   const loading = clientsLoading || requestsLoading || athletesLoading;
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-      </View>
-    );
-  }
+  // Build one merged list: app-connected athletes first, then manual clients
+  const totalCount = athletes.length + clients.length;
 
   async function handleRespond(req: CoachRequest, accept: boolean) {
     Alert.alert(
@@ -69,7 +64,7 @@ export default function ClientsScreen() {
             }
           },
         },
-      ]
+      ],
     );
   }
 
@@ -80,6 +75,14 @@ export default function ClientsScreen() {
     router.push(`/(tabs)/messages/${convId}` as any);
   }
 
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -87,9 +90,9 @@ export default function ClientsScreen() {
         <View>
           <Text style={styles.headerTitle}>My Clients</Text>
           <Text style={styles.headerSub}>
-            {clients.length === 0 && athletes.length === 0
+            {totalCount === 0
               ? 'Add clients or turn on Discovery'
-              : `${activeCount} active · ${clients.length + athletes.length} total`}
+              : `${totalCount} client${totalCount !== 1 ? 's' : ''} total`}
           </Text>
         </View>
         <TouchableOpacity
@@ -100,36 +103,24 @@ export default function ClientsScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Tab switcher */}
+      {/* Tabs */}
       <View style={styles.tabRow}>
-        <TabButton label="Clients" active={activeTab === 'clients'} onPress={() => setActiveTab('clients')} />
+        <TabButton label="All Clients" active={activeTab === 'all'} onPress={() => setActiveTab('all')} />
         <TabButton
-          label={`Athletes${athletes.length > 0 ? ` (${athletes.length})` : ''}`}
-          active={activeTab === 'athletes'}
-          onPress={() => setActiveTab('athletes')}
-        />
-        <TabButton
-          label={`Requests${requests.length > 0 ? ` (${requests.length})` : ''}`}
+          label="Requests"
           active={activeTab === 'requests'}
           onPress={() => setActiveTab('requests')}
           badge={requests.length}
         />
       </View>
 
-      {/* ── Clients tab ── */}
-      {activeTab === 'clients' && (
-        <FlatList
-          data={clients}
-          keyExtractor={(item: Client) => item.id}
-          renderItem={({ item }) => (
-            <ClientCard
-              client={item}
-              onPress={(id) => router.push(`/(tabs)/clients/${id}`)}
-            />
-          )}
-          contentContainerStyle={clients.length === 0 ? styles.emptyContainer : styles.listContent}
+      {/* ── All Clients tab ── */}
+      {activeTab === 'all' && (
+        <ScrollView
+          contentContainerStyle={totalCount === 0 ? styles.emptyContainer : styles.listContent}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
+        >
+          {totalCount === 0 ? (
             <View style={styles.emptyState}>
               <View style={styles.emptyIconCircle}>
                 <Ionicons name="people-outline" size={48} color={COLORS.primary} />
@@ -143,51 +134,78 @@ export default function ClientsScreen() {
                 <Text style={styles.emptyButtonText}>Add First Client</Text>
               </TouchableOpacity>
             </View>
-          }
-        />
-      )}
-
-      {/* ── Athletes tab (connected via app) ── */}
-      {activeTab === 'athletes' && (
-        <ScrollView contentContainerStyle={athletes.length === 0 ? styles.emptyContainer : styles.listContent} showsVerticalScrollIndicator={false}>
-          {athletes.length === 0 ? (
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIconCircle}>
-                <Ionicons name="barbell-outline" size={48} color={COLORS.primary} />
-              </View>
-              <Text style={styles.emptyTitle}>No connected athletes</Text>
-              <Text style={styles.emptySubtitle}>
-                Turn on "Appear in Discover" in Settings, or share your invite code with athletes.
-              </Text>
-            </View>
           ) : (
-            athletes.map((athlete) => (
-              <View key={athlete.id} style={[styles.athleteCard, SHADOWS.sm]}>
-                <View style={[styles.athleteAvatar, { backgroundColor: avatarColor(athlete.displayName) }]}>
-                  <Text style={styles.athleteAvatarText}>{athlete.displayName.charAt(0).toUpperCase()}</Text>
-                </View>
-                <View style={styles.athleteInfo}>
-                  <Text style={styles.athleteName}>{athlete.displayName}</Text>
-                  <Text style={styles.athleteEmail}>{athlete.email}</Text>
-                  {Array.isArray(athlete.fitnessGoals) && athlete.fitnessGoals.length > 0 && (
-                    <Text style={styles.athleteGoals} numberOfLines={1}>🎯 {athlete.fitnessGoals.join(', ')}</Text>
-                  )}
-                </View>
-                <TouchableOpacity
-                  style={styles.messageButton}
-                  onPress={() => messageAthlete(athlete)}
-                >
-                  <Ionicons name="chatbubble-outline" size={18} color={COLORS.primary} />
-                </TouchableOpacity>
-              </View>
-            ))
+            <>
+              {/* App-connected athletes */}
+              {athletes.length > 0 && (
+                <>
+                  <SectionHeader
+                    icon="phone-portrait-outline"
+                    label="App Users"
+                    count={athletes.length}
+                    hint="Connected via the FitConnect app"
+                  />
+                  {athletes.map((athlete) => (
+                    <View key={athlete.id} style={[styles.athleteCard, SHADOWS.sm]}>
+                      <View style={[styles.athleteAvatar, { backgroundColor: avatarColor(athlete.displayName) }]}>
+                        <Text style={styles.athleteAvatarText}>{athlete.displayName.charAt(0).toUpperCase()}</Text>
+                      </View>
+                      <View style={styles.athleteInfo}>
+                        <View style={styles.athleteNameRow}>
+                          <Text style={styles.athleteName}>{athlete.displayName}</Text>
+                          <View style={styles.appBadge}>
+                            <Ionicons name="checkmark-circle" size={11} color={COLORS.primary} />
+                            <Text style={styles.appBadgeText}>App</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.athleteEmail}>{athlete.email}</Text>
+                        {Array.isArray(athlete.fitnessGoals) && (athlete.fitnessGoals as string[]).length > 0 && (
+                          <Text style={styles.athleteGoals} numberOfLines={1}>
+                            🎯 {(athlete.fitnessGoals as string[]).join(', ')}
+                          </Text>
+                        )}
+                      </View>
+                      <TouchableOpacity
+                        style={styles.messageButton}
+                        onPress={() => messageAthlete(athlete)}
+                      >
+                        <Ionicons name="chatbubble-outline" size={18} color={COLORS.primary} />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </>
+              )}
+
+              {/* Manual clients */}
+              {clients.length > 0 && (
+                <>
+                  <SectionHeader
+                    icon="person-add-outline"
+                    label="Manual Clients"
+                    count={clients.length}
+                    hint="Added by you, no app account"
+                  />
+                  {clients.map((client) => (
+                    <ClientCard
+                      key={client.id}
+                      client={client}
+                      onPress={(id) => router.push(`/(tabs)/clients/${id}`)}
+                    />
+                  ))}
+                </>
+              )}
+            </>
           )}
+          <View style={{ height: 32 }} />
         </ScrollView>
       )}
 
       {/* ── Requests tab ── */}
       {activeTab === 'requests' && (
-        <ScrollView contentContainerStyle={requests.length === 0 ? styles.emptyContainer : styles.listContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={requests.length === 0 ? styles.emptyContainer : styles.listContent}
+          showsVerticalScrollIndicator={false}
+        >
           {requests.length === 0 ? (
             <View style={styles.emptyState}>
               <View style={styles.emptyIconCircle}>
@@ -211,16 +229,10 @@ export default function ClientsScreen() {
                     <Text style={styles.requestMessage} numberOfLines={2}>"{req.message}"</Text>
                   ) : null}
                   <View style={styles.requestActions}>
-                    <TouchableOpacity
-                      style={styles.declineBtn}
-                      onPress={() => handleRespond(req, false)}
-                    >
+                    <TouchableOpacity style={styles.declineBtn} onPress={() => handleRespond(req, false)}>
                       <Text style={styles.declineBtnText}>Decline</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.acceptBtn}
-                      onPress={() => handleRespond(req, true)}
-                    >
+                    <TouchableOpacity style={styles.acceptBtn} onPress={() => handleRespond(req, true)}>
                       <Text style={styles.acceptBtnText}>Accept</Text>
                     </TouchableOpacity>
                   </View>
@@ -228,8 +240,27 @@ export default function ClientsScreen() {
               </View>
             ))
           )}
+          <View style={{ height: 32 }} />
         </ScrollView>
       )}
+    </View>
+  );
+}
+
+function SectionHeader({ icon, label, count, hint }: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  count: number;
+  hint: string;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Ionicons name={icon} size={14} color={COLORS.textSecondary} />
+      <Text style={styles.sectionLabel}>{label}</Text>
+      <View style={styles.sectionCount}>
+        <Text style={styles.sectionCountText}>{count}</Text>
+      </View>
+      <Text style={styles.sectionHint}>{hint}</Text>
     </View>
   );
 }
@@ -275,30 +306,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   tabBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    gap: 6,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    paddingVertical: 12, gap: 6,
+    borderBottomWidth: 2, borderBottomColor: 'transparent',
   },
   tabBtnActive: { borderBottomColor: COLORS.primary },
   tabBtnText: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   tabBtnTextActive: { color: COLORS.primary },
   tabBadge: {
-    backgroundColor: COLORS.error,
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 4,
+    backgroundColor: COLORS.error, borderRadius: 8, minWidth: 16, height: 16,
+    justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4,
   },
   tabBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
 
-  listContent: { paddingTop: 12, paddingBottom: 100, paddingHorizontal: 16, gap: 12 },
+  listContent: { paddingTop: 12, paddingBottom: 100, paddingHorizontal: 16, gap: 10 },
   emptyContainer: { flexGrow: 1 },
   emptyState: {
     flex: 1, alignItems: 'center', justifyContent: 'center',
@@ -316,12 +337,22 @@ const styles = StyleSheet.create({
   },
   emptyButton: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 24, paddingVertical: 14,
-    borderRadius: 14, marginTop: 24,
-    ...SHADOWS.md,
+    backgroundColor: COLORS.primary, paddingHorizontal: 24, paddingVertical: 14,
+    borderRadius: 14, marginTop: 24, ...SHADOWS.md,
   },
   emptyButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+
+  sectionHeader: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    marginTop: 8, marginBottom: 6, paddingHorizontal: 2,
+  },
+  sectionLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 },
+  sectionCount: {
+    backgroundColor: COLORS.primary + '20', borderRadius: 10,
+    paddingHorizontal: 7, paddingVertical: 1,
+  },
+  sectionCountText: { fontSize: 11, fontWeight: '700', color: COLORS.primary },
+  sectionHint: { fontSize: 11, color: COLORS.textLight, flex: 1 },
 
   athleteCard: {
     backgroundColor: COLORS.surface, borderRadius: 16,
@@ -333,8 +364,15 @@ const styles = StyleSheet.create({
   },
   athleteAvatarText: { color: '#fff', fontSize: 18, fontWeight: '700' },
   athleteInfo: { flex: 1 },
+  athleteNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   athleteName: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-  athleteEmail: { fontSize: 12, color: COLORS.textSecondary, marginTop: 1 },
+  appBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 3,
+    backgroundColor: COLORS.primary + '15', borderRadius: 10,
+    paddingHorizontal: 6, paddingVertical: 2,
+  },
+  appBadgeText: { fontSize: 10, fontWeight: '700', color: COLORS.primary },
+  athleteEmail: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   athleteGoals: { fontSize: 12, color: COLORS.textSecondary, marginTop: 3 },
   messageButton: {
     width: 40, height: 40, borderRadius: 20,
@@ -343,13 +381,11 @@ const styles = StyleSheet.create({
   },
 
   requestCard: {
-    backgroundColor: COLORS.surface, borderRadius: 16,
-    padding: 14, flexDirection: 'row', gap: 12,
+    backgroundColor: COLORS.surface, borderRadius: 16, padding: 14, flexDirection: 'row', gap: 12,
   },
   requestAvatar: {
     width: 48, height: 48, borderRadius: 24,
-    justifyContent: 'center', alignItems: 'center',
-    flexShrink: 0,
+    justifyContent: 'center', alignItems: 'center', flexShrink: 0,
   },
   requestAvatarText: { color: '#fff', fontSize: 18, fontWeight: '700' },
   requestBody: { flex: 1 },
@@ -359,8 +395,7 @@ const styles = StyleSheet.create({
   requestActions: { flexDirection: 'row', gap: 8 },
   declineBtn: {
     flex: 1, paddingVertical: 9, borderRadius: 10,
-    borderWidth: 1, borderColor: COLORS.border,
-    alignItems: 'center',
+    borderWidth: 1, borderColor: COLORS.border, alignItems: 'center',
   },
   declineBtnText: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   acceptBtn: {

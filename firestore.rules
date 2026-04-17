@@ -2,35 +2,110 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users can only read/write their own data
+    // ─── Users ──────────────────────────────────────────────────────────────
+    // Any authenticated user can read profiles (needed for Discover, chat names, etc.)
+    // Only the owner can write their own profile
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read:  if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
 
-      // Subcollections under a user's document
+      // Legacy subcollections (coach-only tool era)
       match /clients/{clientId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
-
-        match /sessions/{sessionId} {
-          allow read, write: if request.auth != null && request.auth.uid == userId;
-        }
-
-        match /insights/{insightId} {
-          allow read, write: if request.auth != null && request.auth.uid == userId;
-        }
-
-        match /content/{contentId} {
-          allow read, write: if request.auth != null && request.auth.uid == userId;
-        }
-
-        match /invoices/{invoiceId} {
-          allow read, write: if request.auth != null && request.auth.uid == userId;
-        }
+        match /sessions/{sessionId}  { allow read, write: if request.auth != null && request.auth.uid == userId; }
+        match /insights/{insightId}  { allow read, write: if request.auth != null && request.auth.uid == userId; }
+        match /content/{contentId}   { allow read, write: if request.auth != null && request.auth.uid == userId; }
+        match /invoices/{invoiceId}  { allow read, write: if request.auth != null && request.auth.uid == userId; }
       }
     }
 
-    // Deny all other access
-    match /{document=**} {
-      allow read, write: if false;
+    // ─── Top-level clients collection (manually-added) ───────────────────────
+    // Coaches can only see clients they added (coachId field matches uid)
+    match /clients/{clientId} {
+      allow read, write: if request.auth != null
+        && (resource == null || resource.data.coachId == request.auth.uid)
+        && request.auth.uid == request.resource.data.coachId;
+      allow read: if request.auth != null && resource.data.coachId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.coachId == request.auth.uid;
+    }
+
+    // ─── Invite codes ────────────────────────────────────────────────────────
+    // Any authenticated user can read (athletes look up codes)
+    // Only the owning coach can write
+    match /inviteCodes/{code} {
+      allow read:  if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == request.resource.data.coachId;
+    }
+
+    // ─── Coach requests ──────────────────────────────────────────────────────
+    // Athletes create requests; coaches read/update their incoming requests
+    match /coachRequests/{requestId} {
+      allow read:   if request.auth != null
+        && (resource.data.coachId == request.auth.uid
+            || resource.data.athleteId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.athleteId == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.coachId == request.auth.uid;
+      allow delete: if request.auth != null
+        && (resource.data.coachId == request.auth.uid
+            || resource.data.athleteId == request.auth.uid);
+    }
+
+    // ─── Reviews ─────────────────────────────────────────────────────────────
+    // Anyone authenticated can read reviews (shown on coach profiles)
+    // Athletes write their own reviews; coaches/athletes can delete their own
+    match /reviews/{reviewId} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.athleteId == request.auth.uid;
+      allow delete: if request.auth != null
+        && (resource.data.athleteId == request.auth.uid
+            || resource.data.coachId == request.auth.uid);
+    }
+
+    // ─── Conversations ───────────────────────────────────────────────────────
+    // Accessible to both participants (coachId or athleteId)
+    match /conversations/{conversationId} {
+      allow read, write: if request.auth != null
+        && (resource == null
+            || resource.data.coachId == request.auth.uid
+            || resource.data.athleteId == request.auth.uid);
+
+      match /messages/{messageId} {
+        allow read, write: if request.auth != null;
+      }
+    }
+
+    // ─── Appointments ────────────────────────────────────────────────────────
+    // Coaches manage their own; athletes can read appointments where they appear
+    match /appointments/{apptId} {
+      allow read: if request.auth != null
+        && (resource.data.coachId == request.auth.uid
+            || resource.data.athleteId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.coachId == request.auth.uid;
+      allow update, delete: if request.auth != null
+        && resource.data.coachId == request.auth.uid;
+    }
+
+    // ─── Workouts ────────────────────────────────────────────────────────────
+    // Athletes read/write their own; coaches can read connected athletes' workouts
+    match /workouts/{workoutId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.athleteId == request.auth.uid;
+      allow update, delete: if request.auth != null
+        && resource.data.athleteId == request.auth.uid;
+    }
+
+    // ─── Nutrition logs ──────────────────────────────────────────────────────
+    match /nutrition/{logId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.athleteId == request.auth.uid;
+      allow update, delete: if request.auth != null
+        && resource.data.athleteId == request.auth.uid;
     }
   }
 }

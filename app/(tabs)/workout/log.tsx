@@ -18,9 +18,36 @@ import { useWorkouts } from '@/src/hooks/useWorkouts';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { Exercise, ExerciseSet } from '@/src/models';
 
+// ─── Workout categories ───────────────────────────────────────────────────────
+
+type WorkoutCategory = 'strength' | 'cardio' | 'flexibility' | 'sports' | 'other';
+
+const CATEGORIES: { id: WorkoutCategory; label: string; icon: React.ComponentProps<typeof Ionicons>['name']; color: string }[] = [
+  { id: 'strength',    label: 'Strength',    icon: 'barbell-outline',    color: '#7C3AED' },
+  { id: 'cardio',      label: 'Cardio',      icon: 'bicycle-outline',    color: '#0EA5E9' },
+  { id: 'flexibility', label: 'Flexibility', icon: 'body-outline',       color: '#F59E0B' },
+  { id: 'sports',      label: 'Sports',      icon: 'football-outline',   color: '#059669' },
+  { id: 'other',       label: 'Other',       icon: 'fitness-outline',    color: '#F97316' },
+];
+
+// Cardio templates (distance + duration based)
+const CARDIO_TEMPLATES = [
+  { name: 'Running', unit: 'miles' },
+  { name: 'Cycling', unit: 'miles' },
+  { name: 'Walking', unit: 'miles' },
+  { name: 'Rowing', unit: 'meters' },
+  { name: 'Swimming', unit: 'laps' },
+  { name: 'Jump Rope', unit: 'min' },
+  { name: 'Elliptical', unit: 'min' },
+  { name: 'Stair Climber', unit: 'min' },
+];
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
 type EditableSet = {
   reps: string;
   weight: string;
+  duration: string; // seconds for cardio
   completed: boolean;
 };
 
@@ -29,13 +56,17 @@ type EditableExercise = {
   sets: EditableSet[];
 };
 
-const DEFAULT_SET: EditableSet = { reps: '', weight: '', completed: false };
+const DEFAULT_SET: EditableSet = { reps: '', weight: '', duration: '', completed: false };
+const isCardio = (cat: WorkoutCategory) => cat === 'cardio';
+
+// ─── Main Screen ──────────────────────────────────────────────────────────────
 
 export default function LogWorkoutScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { logWorkout } = useWorkouts(user?.id ?? '');
 
+  const [category, setCategory] = useState<WorkoutCategory>('strength');
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState('');
   const [notes, setNotes] = useState('');
@@ -43,6 +74,12 @@ export default function LogWorkoutScreen() {
     { name: '', sets: [{ ...DEFAULT_SET }] },
   ]);
   const [saving, setSaving] = useState(false);
+
+  // When category changes, reset exercise list with appropriate defaults
+  function handleCategoryChange(cat: WorkoutCategory) {
+    setCategory(cat);
+    setExercises([{ name: '', sets: [{ ...DEFAULT_SET }] }]);
+  }
 
   function addExercise() {
     setExercises((prev) => [...prev, { name: '', sets: [{ ...DEFAULT_SET }] }]);
@@ -56,48 +93,33 @@ export default function LogWorkoutScreen() {
     setExercises((prev) => prev.map((ex, idx) => idx === i ? { ...ex, name } : ex));
   }
 
-  function addSet(exerciseIdx: number) {
+  function addSet(ei: number) {
+    setExercises((prev) =>
+      prev.map((ex, i) => i === ei ? { ...ex, sets: [...ex.sets, { ...DEFAULT_SET }] } : ex)
+    );
+  }
+
+  function removeSet(ei: number, si: number) {
+    setExercises((prev) =>
+      prev.map((ex, i) => i === ei ? { ...ex, sets: ex.sets.filter((_, idx) => idx !== si) } : ex)
+    );
+  }
+
+  function updateSet(ei: number, si: number, field: keyof EditableSet, value: string | boolean) {
     setExercises((prev) =>
       prev.map((ex, i) =>
-        i === exerciseIdx ? { ...ex, sets: [...ex.sets, { ...DEFAULT_SET }] } : ex
+        i === ei ? { ...ex, sets: ex.sets.map((s, idx) => idx === si ? { ...s, [field]: value } : s) } : ex
       )
     );
   }
 
-  function removeSet(exerciseIdx: number, setIdx: number) {
+  function toggleComplete(ei: number, si: number) {
     setExercises((prev) =>
       prev.map((ex, i) =>
-        i === exerciseIdx ? { ...ex, sets: ex.sets.filter((_, si) => si !== setIdx) } : ex
-      )
-    );
-  }
-
-  function updateSet(exerciseIdx: number, setIdx: number, field: keyof EditableSet, value: string | boolean) {
-    setExercises((prev) =>
-      prev.map((ex, i) =>
-        i === exerciseIdx
-          ? {
-              ...ex,
-              sets: ex.sets.map((s, si) =>
-                si === setIdx ? { ...s, [field]: value } : s
-              ),
-            }
-          : ex
-      )
-    );
-  }
-
-  function toggleSetComplete(exerciseIdx: number, setIdx: number) {
-    setExercises((prev) =>
-      prev.map((ex, i) =>
-        i === exerciseIdx
-          ? {
-              ...ex,
-              sets: ex.sets.map((s, si) =>
-                si === setIdx ? { ...s, completed: !s.completed } : s
-              ),
-            }
-          : ex
+        i === ei ? {
+          ...ex,
+          sets: ex.sets.map((s, idx) => idx === si ? { ...s, completed: !s.completed } : s),
+        } : ex
       )
     );
   }
@@ -114,10 +136,11 @@ export default function LogWorkoutScreen() {
       .map((ex) => ({
         name: ex.name.trim(),
         sets: ex.sets
-          .filter((s) => s.reps || s.weight)
+          .filter((s) => s.reps || s.weight || s.duration)
           .map((s): ExerciseSet => ({
             reps: s.reps ? parseInt(s.reps, 10) : undefined,
             weight: s.weight ? parseFloat(s.weight) : undefined,
+            duration: s.duration ? parseFloat(s.duration) : undefined,
             completed: s.completed,
           })),
       }));
@@ -139,11 +162,15 @@ export default function LogWorkoutScreen() {
       });
       router.back();
     } catch (err) {
+      console.error('logWorkout error:', err);
       Alert.alert('Error', 'Failed to save workout. Please try again.');
     } finally {
       setSaving(false);
     }
   }
+
+  const cardioMode = isCardio(category);
+  const catConfig = CATEGORIES.find((c) => c.id === category)!;
 
   return (
     <KeyboardAvoidingView
@@ -155,25 +182,44 @@ export default function LogWorkoutScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Workout Details */}
+        {/* Category picker */}
+        <View style={[styles.card, SHADOWS.sm]}>
+          <Text style={styles.sectionTitle}>Workout Type</Text>
+          <View style={styles.categoryGrid}>
+            {CATEGORIES.map((cat) => {
+              const active = category === cat.id;
+              return (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[styles.catChip, active && { backgroundColor: cat.color, borderColor: cat.color }]}
+                  onPress={() => handleCategoryChange(cat.id)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name={cat.icon} size={16} color={active ? '#fff' : cat.color} />
+                  <Text style={[styles.catChipText, active && styles.catChipTextActive]}>{cat.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Workout details */}
         <View style={[styles.card, SHADOWS.sm]}>
           <Text style={styles.sectionTitle}>Workout Details</Text>
           <TextInput
             style={styles.input}
-            placeholder="Workout name (e.g. Push Day)"
+            placeholder={cardioMode ? 'e.g. Morning Run' : 'e.g. Push Day — Chest & Triceps'}
             placeholderTextColor={COLORS.textLight}
             value={title}
             onChangeText={setTitle}
-            returnKeyType="next"
           />
           <TextInput
             style={[styles.input, { marginTop: 10 }]}
-            placeholder="Duration (minutes)"
+            placeholder="Total duration (minutes)"
             placeholderTextColor={COLORS.textLight}
             value={duration}
             onChangeText={setDuration}
             keyboardType="numeric"
-            returnKeyType="next"
           />
           <TextInput
             style={[styles.input, styles.notesInput, { marginTop: 10 }]}
@@ -187,25 +233,44 @@ export default function LogWorkoutScreen() {
           />
         </View>
 
+        {/* Quick templates for cardio */}
+        {cardioMode && (
+          <View style={[styles.card, SHADOWS.sm]}>
+            <Text style={styles.sectionTitle}>Quick Add Activity</Text>
+            <View style={styles.templateGrid}>
+              {CARDIO_TEMPLATES.map((t) => (
+                <TouchableOpacity
+                  key={t.name}
+                  style={styles.templateChip}
+                  onPress={() => {
+                    if (!title) setTitle(t.name);
+                    setExercises([{ name: t.name, sets: [{ ...DEFAULT_SET }] }]);
+                  }}
+                >
+                  <Text style={styles.templateChipText}>{t.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
         {/* Exercises */}
-        {exercises.map((exercise, exerciseIdx) => (
-          <View key={exerciseIdx} style={[styles.card, SHADOWS.sm]}>
+        {exercises.map((exercise, ei) => (
+          <View key={ei} style={[styles.card, SHADOWS.sm]}>
+            {/* Exercise name row */}
             <View style={styles.exerciseHeader}>
-              <View style={styles.exerciseIconCircle}>
-                <Text style={styles.exerciseNumber}>{exerciseIdx + 1}</Text>
+              <View style={[styles.exerciseNum, { backgroundColor: catConfig.color }]}>
+                <Text style={styles.exerciseNumText}>{ei + 1}</Text>
               </View>
               <TextInput
                 style={styles.exerciseNameInput}
-                placeholder="Exercise name"
+                placeholder={cardioMode ? 'Activity (e.g. Running)' : 'Exercise name (e.g. Bench Press)'}
                 placeholderTextColor={COLORS.textLight}
                 value={exercise.name}
-                onChangeText={(v) => updateExerciseName(exerciseIdx, v)}
+                onChangeText={(v) => updateExerciseName(ei, v)}
               />
               {exercises.length > 1 && (
-                <TouchableOpacity
-                  onPress={() => removeExercise(exerciseIdx)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
+                <TouchableOpacity onPress={() => removeExercise(ei)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                   <Ionicons name="trash-outline" size={18} color={COLORS.error} />
                 </TouchableOpacity>
               )}
@@ -213,44 +278,74 @@ export default function LogWorkoutScreen() {
 
             {/* Sets header */}
             <View style={styles.setsHeader}>
-              <Text style={[styles.setHeaderCell, { width: 32 }]}>✓</Text>
-              <Text style={[styles.setHeaderCell, { flex: 1 }]}>SET</Text>
-              <Text style={[styles.setHeaderCell, { width: 70 }]}>REPS</Text>
-              <Text style={[styles.setHeaderCell, { width: 70 }]}>KG</Text>
+              <View style={styles.colCheck} />
+              <Text style={[styles.colHeaderText, styles.colSet]}>SET</Text>
+              {cardioMode ? (
+                <>
+                  <Text style={[styles.colHeaderText, styles.colDist]}>DISTANCE</Text>
+                  <Text style={[styles.colHeaderText, styles.colTime]}>TIME (min)</Text>
+                </>
+              ) : (
+                <>
+                  <Text style={[styles.colHeaderText, styles.colReps]}>REPS</Text>
+                  <Text style={[styles.colHeaderText, styles.colWeight]}>KG</Text>
+                </>
+              )}
             </View>
 
-            {exercise.sets.map((set, setIdx) => (
-              <View key={setIdx} style={[styles.setRow, set.completed && styles.setRowCompleted]}>
+            {exercise.sets.map((set, si) => (
+              <View key={si} style={[styles.setRow, set.completed && styles.setRowDone]}>
                 <TouchableOpacity
-                  style={[styles.setCheck, set.completed && styles.setCheckDone]}
-                  onPress={() => toggleSetComplete(exerciseIdx, setIdx)}
+                  style={[styles.colCheck, styles.setCheck, set.completed && styles.setCheckDone]}
+                  onPress={() => toggleComplete(ei, si)}
                 >
-                  {set.completed && <Ionicons name="checkmark" size={13} color="#fff" />}
+                  {set.completed && <Ionicons name="checkmark" size={12} color="#fff" />}
                 </TouchableOpacity>
-                <Text style={styles.setNumber}>{setIdx + 1}</Text>
-                <TextInput
-                  style={styles.setInput}
-                  placeholder="—"
-                  placeholderTextColor={COLORS.textLight}
-                  value={set.reps}
-                  onChangeText={(v) => updateSet(exerciseIdx, setIdx, 'reps', v)}
-                  keyboardType="numeric"
-                  returnKeyType="next"
-                />
-                <TextInput
-                  style={styles.setInput}
-                  placeholder="—"
-                  placeholderTextColor={COLORS.textLight}
-                  value={set.weight}
-                  onChangeText={(v) => updateSet(exerciseIdx, setIdx, 'weight', v)}
-                  keyboardType="decimal-pad"
-                  returnKeyType="done"
-                />
+                <Text style={[styles.colSet, styles.setNumText]}>{si + 1}</Text>
+                {cardioMode ? (
+                  <>
+                    <TextInput
+                      style={[styles.colDist, styles.setInput]}
+                      placeholder="0.0"
+                      placeholderTextColor={COLORS.textLight}
+                      value={set.weight} // reuse weight field for distance
+                      onChangeText={(v) => updateSet(ei, si, 'weight', v)}
+                      keyboardType="decimal-pad"
+                    />
+                    <TextInput
+                      style={[styles.colTime, styles.setInput]}
+                      placeholder="0"
+                      placeholderTextColor={COLORS.textLight}
+                      value={set.reps} // reuse reps field for duration in minutes
+                      onChangeText={(v) => updateSet(ei, si, 'reps', v)}
+                      keyboardType="decimal-pad"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <TextInput
+                      style={[styles.colReps, styles.setInput]}
+                      placeholder="—"
+                      placeholderTextColor={COLORS.textLight}
+                      value={set.reps}
+                      onChangeText={(v) => updateSet(ei, si, 'reps', v)}
+                      keyboardType="numeric"
+                    />
+                    <TextInput
+                      style={[styles.colWeight, styles.setInput]}
+                      placeholder="—"
+                      placeholderTextColor={COLORS.textLight}
+                      value={set.weight}
+                      onChangeText={(v) => updateSet(ei, si, 'weight', v)}
+                      keyboardType="decimal-pad"
+                    />
+                  </>
+                )}
                 {exercise.sets.length > 1 && (
                   <TouchableOpacity
-                    onPress={() => removeSet(exerciseIdx, setIdx)}
+                    onPress={() => removeSet(ei, si)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={{ marginLeft: 4 }}
+                    style={styles.removeSetBtn}
                   >
                     <Ionicons name="close-circle" size={16} color={COLORS.textLight} />
                   </TouchableOpacity>
@@ -258,25 +353,26 @@ export default function LogWorkoutScreen() {
               </View>
             ))}
 
-            <TouchableOpacity
-              style={styles.addSetButton}
-              onPress={() => addSet(exerciseIdx)}
-            >
-              <Ionicons name="add" size={16} color={COLORS.primary} />
-              <Text style={styles.addSetText}>Add Set</Text>
+            <TouchableOpacity style={styles.addSetButton} onPress={() => addSet(ei)}>
+              <Ionicons name="add" size={16} color={catConfig.color} />
+              <Text style={[styles.addSetText, { color: catConfig.color }]}>
+                {cardioMode ? 'Add Interval' : 'Add Set'}
+              </Text>
             </TouchableOpacity>
           </View>
         ))}
 
-        {/* Add Exercise */}
-        <TouchableOpacity style={styles.addExerciseButton} onPress={addExercise}>
-          <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
-          <Text style={styles.addExerciseText}>Add Exercise</Text>
+        {/* Add exercise */}
+        <TouchableOpacity style={[styles.addExerciseButton, { borderColor: catConfig.color }]} onPress={addExercise}>
+          <Ionicons name="add-circle-outline" size={20} color={catConfig.color} />
+          <Text style={[styles.addExerciseText, { color: catConfig.color }]}>
+            {cardioMode ? 'Add Activity' : 'Add Exercise'}
+          </Text>
         </TouchableOpacity>
 
         {/* Save */}
         <TouchableOpacity
-          style={[styles.saveButton, saving && styles.saveButtonDisabled]}
+          style={[styles.saveButton, { backgroundColor: catConfig.color }, saving && styles.saveButtonDisabled]}
           onPress={handleSave}
           disabled={saving}
         >
@@ -295,145 +391,107 @@ export default function LogWorkoutScreen() {
   );
 }
 
+// ─── Column widths (shared between header and rows for alignment) ─────────────
+const COL_CHECK = 32;
+const COL_SET   = 36;
+const COL_DATA  = 72;
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   scrollContent: { padding: 16, gap: 12 },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: 16,
-  },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginBottom: 12 },
+
+  card: { backgroundColor: COLORS.surface, borderRadius: 16, padding: 16 },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, marginBottom: 12 },
+
   input: {
-    height: 48,
-    backgroundColor: COLORS.background,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 15,
-    color: COLORS.text,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    height: 48, backgroundColor: COLORS.background, borderRadius: 10,
+    paddingHorizontal: 14, fontSize: 15, color: COLORS.text,
+    borderWidth: 1, borderColor: COLORS.border,
   },
   notesInput: { height: 80, paddingTop: 12 },
 
-  exerciseHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 12,
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  catChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8,
+    borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.background,
   },
-  exerciseIconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
+  catChipText: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
+  catChipTextActive: { color: '#fff' },
+
+  templateGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  templateChip: {
+    backgroundColor: COLORS.primary + '15', borderRadius: 20,
+    paddingHorizontal: 12, paddingVertical: 7,
   },
-  exerciseNumber: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  templateChipText: { fontSize: 13, fontWeight: '600', color: COLORS.primary },
+
+  exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  exerciseNum: {
+    width: 30, height: 30, borderRadius: 15,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  exerciseNumText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   exerciseNameInput: {
-    flex: 1,
-    height: 40,
-    backgroundColor: COLORS.background,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    color: COLORS.text,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    flex: 1, height: 40, backgroundColor: COLORS.background, borderRadius: 10,
+    paddingHorizontal: 12, fontSize: 15, color: COLORS.text,
+    borderWidth: 1, borderColor: COLORS.border,
   },
 
+  // Column layout — shared widths for header + rows
+  colCheck:      { width: COL_CHECK, alignItems: 'center', justifyContent: 'center' },
+  colSet:        { width: COL_SET,   textAlign: 'center' },
+  colReps:       { width: COL_DATA,  textAlign: 'center' },
+  colWeight:     { width: COL_DATA,  textAlign: 'center' },
+  colDist:       { width: COL_DATA,  textAlign: 'center' },
+  colTime:       { width: COL_DATA,  textAlign: 'center' },
+
   setsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-    paddingHorizontal: 2,
+    flexDirection: 'row', alignItems: 'center',
+    marginBottom: 4, paddingHorizontal: 0,
   },
-  setHeaderCell: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.textLight,
-    textAlign: 'center',
-    letterSpacing: 0.5,
+  colHeaderText: {
+    fontSize: 10, fontWeight: '700', color: COLORS.textLight,
+    letterSpacing: 0.5, textAlign: 'center',
   },
 
   setRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-    borderRadius: 8,
+    flexDirection: 'row', alignItems: 'center',
+    marginBottom: 6, paddingVertical: 5, borderRadius: 8,
   },
-  setRowCompleted: { backgroundColor: COLORS.primary + '10' },
+  setRowDone: { backgroundColor: COLORS.primary + '10' },
+  setNumText: { fontSize: 14, color: COLORS.textSecondary, fontWeight: '600', textAlign: 'center' },
+
   setCheck: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: COL_CHECK, height: 26, borderRadius: 13,
+    borderWidth: 1.5, borderColor: COLORS.border,
+    justifyContent: 'center', alignItems: 'center',
   },
-  setCheckDone: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-  setNumber: {
-    width: 24,
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    fontWeight: '600',
-  },
+  setCheckDone: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+
   setInput: {
-    width: 64,
-    height: 36,
-    backgroundColor: COLORS.background,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    fontSize: 15,
-    color: COLORS.text,
-    textAlign: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    height: 36, backgroundColor: COLORS.background, borderRadius: 8,
+    paddingHorizontal: 4, fontSize: 15, color: COLORS.text,
+    textAlign: 'center', borderWidth: 1, borderColor: COLORS.border,
   },
+  removeSetBtn: { marginLeft: 8 },
 
   addSetButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 8,
-    paddingVertical: 6,
-    alignSelf: 'flex-start',
+    flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10,
+    paddingVertical: 6, alignSelf: 'flex-start',
   },
-  addSetText: { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
+  addSetText: { fontSize: 14, fontWeight: '600' },
 
   addExerciseButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    paddingVertical: 16,
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
-    borderStyle: 'dashed',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    backgroundColor: COLORS.surface, borderRadius: 14, paddingVertical: 16,
+    borderWidth: 1.5, borderStyle: 'dashed',
   },
-  addExerciseText: { fontSize: 15, color: COLORS.primary, fontWeight: '600' },
+  addExerciseText: { fontSize: 15, fontWeight: '600' },
 
   saveButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    paddingVertical: 16,
-    marginTop: 4,
-    ...SHADOWS.md,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    borderRadius: 14, paddingVertical: 16, marginTop: 4, ...SHADOWS.md,
   },
   saveButtonDisabled: { opacity: 0.6 },
   saveButtonText: { fontSize: 17, fontWeight: '700', color: '#fff' },

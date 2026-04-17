@@ -3,7 +3,6 @@ import {
   collection,
   query,
   where,
-  orderBy,
   onSnapshot,
   addDoc,
   deleteDoc,
@@ -34,25 +33,33 @@ export function useNutrition(athleteId: string, dateStr?: string) {
   useEffect(() => {
     if (!athleteId) return;
     const db = getDb();
-    let q = query(
+    // Avoid composite index requirement by sorting client-side
+    const q = query(
       collection(db, 'nutrition'),
       where('athleteId', '==', athleteId),
-      orderBy('date', 'desc'),
     );
 
     const unsubscribe = onSnapshot(q, (snap) => {
-      const all = snap.docs.map((d) => fromFirestore<NutritionLog>(d));
+      let all = snap.docs.map((d) => fromFirestore<NutritionLog>(d));
+      // Sort newest first
+      all.sort((a, b) => {
+        const da = a.date instanceof Date ? a.date : new Date(a.date as string);
+        const db_ = b.date instanceof Date ? b.date : new Date(b.date as string);
+        return db_.getTime() - da.getTime();
+      });
       // Filter by date string if provided (YYYY-MM-DD)
       if (dateStr) {
-        setLogs(all.filter((l) => {
-          const d = l.date instanceof Date ? l.date : new Date(l.date);
+        all = all.filter((l) => {
+          const d = l.date instanceof Date ? l.date : new Date(l.date as string);
           return d.toISOString().slice(0, 10) === dateStr;
-        }));
-      } else {
-        setLogs(all);
+        });
       }
+      setLogs(all);
       setLoading(false);
-    }, () => setLoading(false));
+    }, (err) => {
+      console.error('useNutrition snapshot error:', err);
+      setLoading(false);
+    });
 
     return unsubscribe;
   }, [athleteId, dateStr]);

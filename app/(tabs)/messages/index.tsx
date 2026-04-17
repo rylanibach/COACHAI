@@ -143,7 +143,7 @@ export default function MessagesScreen() {
             <Text style={styles.emptyTitle}>No messages yet</Text>
             <Text style={styles.emptySubtitle}>
               {role === 'coach'
-                ? 'When athletes message you, conversations will appear here.'
+                ? 'Message your athletes directly from the Clients tab, or wait for them to reach out.'
                 : user?.coachId
                   ? 'Start a conversation with your coach!'
                   : 'Connect with a coach in the Discover tab to start messaging.'}

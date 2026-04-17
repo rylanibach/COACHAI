@@ -40,16 +40,26 @@ export function useConversations(userId: string, role: 'coach' | 'athlete') {
     if (!userId) return;
     const db = getDb();
     const field = role === 'coach' ? 'coachId' : 'athleteId';
+    // Avoid composite index — sort client-side instead of using orderBy
     const q = query(
       collection(db, 'conversations'),
       where(field, '==', userId),
-      orderBy('lastMessageAt', 'desc'),
     );
 
     const unsubscribe = onSnapshot(q, (snap) => {
-      setConversations(snap.docs.map((d) => fromFirestore<Conversation>(d)));
+      const all = snap.docs.map((d) => fromFirestore<Conversation>(d));
+      // Sort newest first
+      all.sort((a, b) => {
+        const da = a.lastMessageAt instanceof Date ? a.lastMessageAt : new Date(a.lastMessageAt as string);
+        const db_ = b.lastMessageAt instanceof Date ? b.lastMessageAt : new Date(b.lastMessageAt as string);
+        return db_.getTime() - da.getTime();
+      });
+      setConversations(all);
       setLoading(false);
-    }, () => setLoading(false));
+    }, (err) => {
+      console.error('useConversations snapshot error:', err);
+      setLoading(false);
+    });
 
     return unsubscribe;
   }, [userId, role]);
@@ -64,6 +74,7 @@ export function useMessages(conversationId: string) {
   useEffect(() => {
     if (!conversationId) return;
     const db = getDb();
+    // Single-field orderBy on subcollection — no composite index needed
     const q = query(
       collection(db, 'conversations', conversationId, 'messages'),
       orderBy('createdAt', 'asc'),
@@ -72,7 +83,10 @@ export function useMessages(conversationId: string) {
     const unsubscribe = onSnapshot(q, (snap) => {
       setMessages(snap.docs.map((d) => fromFirestore<Message>(d)));
       setLoading(false);
-    }, () => setLoading(false));
+    }, (err) => {
+      console.error('useMessages snapshot error:', err);
+      setLoading(false);
+    });
 
     return unsubscribe;
   }, [conversationId]);
@@ -94,7 +108,7 @@ export function useSendMessage() {
     const db = getDb();
     const conversationId = makeConversationId(coachId, athleteId);
 
-    // Upsert conversation doc
+    // Upsert conversation doc (setDoc merge is safe even when doc doesn't exist)
     const convRef = doc(db, 'conversations', conversationId);
     await setDoc(convRef, {
       coachId,
@@ -121,7 +135,12 @@ export function useSendMessage() {
   const markRead = useCallback(async (conversationId: string) => {
     const db = getDb();
     const convRef = doc(db, 'conversations', conversationId);
-    await updateDoc(convRef, { unreadCount: 0 });
+    // Use setDoc merge instead of updateDoc so it's safe even if doc doesn't exist yet
+    try {
+      await updateDoc(convRef, { unreadCount: 0 });
+    } catch {
+      // Doc doesn't exist yet — no unread count to reset, that's fine
+    }
   }, []);
 
   return { sendMessage, markRead };

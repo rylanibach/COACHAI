@@ -3,7 +3,6 @@ import {
   collection,
   query,
   where,
-  orderBy,
   onSnapshot,
   addDoc,
   deleteDoc,
@@ -34,16 +33,26 @@ export function useWorkouts(athleteId: string) {
   useEffect(() => {
     if (!athleteId) return;
     const db = getDb();
+    // Avoid composite index requirement by sorting client-side
     const q = query(
       collection(db, 'workouts'),
       where('athleteId', '==', athleteId),
-      orderBy('date', 'desc'),
     );
 
     const unsubscribe = onSnapshot(q, (snap) => {
-      setWorkouts(snap.docs.map((d) => fromFirestore<WorkoutLog>(d)));
+      const all = snap.docs.map((d) => fromFirestore<WorkoutLog>(d));
+      // Sort newest first client-side
+      all.sort((a, b) => {
+        const da = a.date instanceof Date ? a.date : new Date(a.date as string);
+        const db_ = b.date instanceof Date ? b.date : new Date(b.date as string);
+        return db_.getTime() - da.getTime();
+      });
+      setWorkouts(all);
       setLoading(false);
-    }, () => setLoading(false));
+    }, (err) => {
+      console.error('useWorkouts snapshot error:', err);
+      setLoading(false);
+    });
 
     return unsubscribe;
   }, [athleteId]);

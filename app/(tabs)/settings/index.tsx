@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { doc, updateDoc, setDoc } from 'firebase/firestore';
@@ -18,26 +19,23 @@ import { useState } from 'react';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
-/** Deterministic 8-char code from Firebase UID — guaranteed unique per UID */
 function generateInviteCode(uid: string): string {
   if (!uid) return '';
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 chars, no confusing O/0/I/1
-  let code = 'FC';
-  // Use 6 chars derived from UID positions spaced apart for variety
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const positions = [0, 4, 8, 12, 16, 20];
+  let code = 'FC';
   for (const pos of positions) {
-    const charCode = uid.charCodeAt(pos % uid.length);
-    code += chars[charCode % chars.length];
+    code += chars[uid.charCodeAt(pos % uid.length) % chars.length];
   }
-  return code; // e.g. "FCAB23CD"
+  return code;
 }
 
 export default function SettingsScreen() {
   const { user, signOut } = useAuth();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const isCoach = user?.role === 'coach';
 
-  // Compute invite code directly from user.id so it's never stale
   const inviteCode = user?.id ? generateInviteCode(user.id) : '';
   const qrUrl = inviteCode
     ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(inviteCode)}&bgcolor=FFFFFF&color=059669&margin=10`
@@ -68,9 +66,7 @@ export default function SettingsScreen() {
     setTogglingDiscovery(true);
     try {
       const db = getDb();
-      // Update user doc
       await updateDoc(doc(db, 'users', user.id), { isDiscoverable: val });
-      // Always register invite code so it maps to this coach
       await setDoc(
         doc(db, 'inviteCodes', inviteCode),
         { coachId: user.id, coachName: user.displayName, createdAt: new Date() },
@@ -79,18 +75,10 @@ export default function SettingsScreen() {
     } catch (err) {
       console.error('Discovery toggle error:', err);
       setDiscoverable(!val);
-      Alert.alert('Error', 'Failed to update. Check your internet connection and try again.');
+      Alert.alert('Error', 'Failed to update. Check your connection and try again.');
     } finally {
       setTogglingDiscovery(false);
     }
-  }
-
-  function showCodeInfo() {
-    Alert.alert(
-      'Your Invite Code',
-      `Code: ${inviteCode}\n\nShare this code with potential clients. When they sign up as an Athlete, they enter your code to be connected to you automatically.`,
-      [{ text: 'OK' }],
-    );
   }
 
   const tierLabel = user?.subscriptionTier?.toUpperCase() ?? 'FREE';
@@ -101,48 +89,50 @@ export default function SettingsScreen() {
         <Text style={styles.headerTitle}>Settings</Text>
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Profile Card */}
-        <View style={[styles.profileCard, SHADOWS.md]}>
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+
+        {/* Profile card — tappable to edit */}
+        <TouchableOpacity
+          style={[styles.profileCard, SHADOWS.md]}
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          onPress={() => router.push('/(tabs)/settings/edit-profile' as any)}
+          activeOpacity={0.85}
+        >
           <View style={[styles.avatar, { backgroundColor: isCoach ? COLORS.primary : COLORS.secondary }]}>
             <Text style={styles.avatarText}>
               {user?.displayName ? user.displayName.charAt(0).toUpperCase() : '?'}
             </Text>
           </View>
-          <Text style={styles.displayName}>{user?.displayName || 'User'}</Text>
-          <Text style={styles.email}>{user?.email}</Text>
-          <View style={styles.badgeRow}>
-            <View style={styles.roleBadge}>
-              <Ionicons
-                name={isCoach ? 'trophy' : 'barbell'}
-                size={12}
-                color={isCoach ? COLORS.primary : COLORS.secondary}
-              />
-              <Text style={[styles.roleText, { color: isCoach ? COLORS.primary : COLORS.secondary }]}>
-                {isCoach ? 'Coach / Trainer' : 'Athlete'}
-              </Text>
-            </View>
-            <View style={styles.tierBadge}>
-              <Ionicons name={tierLabel === 'FREE' ? 'star-outline' : 'star'} size={12} color={COLORS.primary} />
-              <Text style={styles.tierText}>{tierLabel} plan</Text>
+          <View style={styles.profileInfo}>
+            <Text style={styles.displayName}>{user?.displayName || 'User'}</Text>
+            <Text style={styles.email}>{user?.email}</Text>
+            {isCoach && user?.bio ? (
+              <Text style={styles.profileBio} numberOfLines={1}>{user.bio}</Text>
+            ) : null}
+            <View style={styles.badgeRow}>
+              <View style={styles.roleBadge}>
+                <Ionicons name={isCoach ? 'trophy' : 'barbell'} size={11} color={isCoach ? COLORS.primary : COLORS.secondary} />
+                <Text style={[styles.roleText, { color: isCoach ? COLORS.primary : COLORS.secondary }]}>
+                  {isCoach ? 'Coach / Trainer' : 'Athlete'}
+                </Text>
+              </View>
+              <View style={styles.tierBadge}>
+                <Ionicons name={tierLabel === 'FREE' ? 'star-outline' : 'star'} size={11} color={COLORS.primary} />
+                <Text style={styles.tierText}>{tierLabel} plan</Text>
+              </View>
             </View>
           </View>
-        </View>
+          <Ionicons name="chevron-forward" size={18} color={COLORS.textLight} style={{ alignSelf: 'center' }} />
+        </TouchableOpacity>
 
         {/* ── COACH: Discovery & Invite Code ── */}
         {isCoach && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Coach Profile</Text>
             <View style={[styles.sectionCard, SHADOWS.sm]}>
-
-              {/* Discoverable toggle */}
               <View style={styles.switchRow}>
                 <View style={styles.switchLeft}>
-                  <Ionicons name="search" size={20} color={COLORS.textSecondary} />
+                  <Ionicons name="compass-outline" size={20} color={COLORS.textSecondary} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.switchLabel}>Appear in Discover</Text>
                     <Text style={styles.switchSub}>Athletes can find and request you</Text>
@@ -159,8 +149,29 @@ export default function SettingsScreen() {
 
               <View style={styles.divider} />
 
-              {/* Invite code display */}
-              <TouchableOpacity style={styles.menuItem} onPress={showCodeInfo} activeOpacity={0.6}>
+              <TouchableOpacity
+                style={styles.menuItem}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                onPress={() => router.push('/(tabs)/settings/edit-profile' as any)}
+                activeOpacity={0.6}
+              >
+                <View style={styles.menuItemLeft}>
+                  <Ionicons name="create-outline" size={20} color={COLORS.textSecondary} />
+                  <View>
+                    <Text style={styles.menuItemLabel}>Edit Coach Profile</Text>
+                    <Text style={styles.menuItemSub}>Bio, specialties, rate, location</Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={COLORS.textLight} />
+              </TouchableOpacity>
+
+              <View style={styles.divider} />
+
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => Alert.alert('Invite Code', `Your code: ${inviteCode}\n\nShare with athletes when they sign up.`)}
+                activeOpacity={0.6}
+              >
                 <View style={styles.menuItemLeft}>
                   <Ionicons name="key-outline" size={20} color={COLORS.textSecondary} />
                   <View>
@@ -173,7 +184,6 @@ export default function SettingsScreen() {
 
               <View style={styles.divider} />
 
-              {/* QR Code toggle */}
               <TouchableOpacity style={styles.menuItem} onPress={() => setShowQR((v) => !v)} activeOpacity={0.6}>
                 <View style={styles.menuItemLeft}>
                   <Ionicons name="qr-code-outline" size={20} color={COLORS.textSecondary} />
@@ -184,44 +194,32 @@ export default function SettingsScreen() {
 
               {showQR && qrUrl && (
                 <View style={styles.qrContainer}>
-                  <Image
-                    source={{ uri: qrUrl }}
-                    style={styles.qrImage}
-                    resizeMode="contain"
-                  />
-                  <Text style={styles.qrCaption}>
-                    Athletes scan this to connect with you instantly
-                  </Text>
+                  <Image source={{ uri: qrUrl }} style={styles.qrImage} resizeMode="contain" />
+                  <Text style={styles.qrCaption}>Athletes scan this to connect with you instantly</Text>
                   <Text style={styles.qrCode}>{inviteCode}</Text>
                 </View>
               )}
-
             </View>
           </View>
         )}
 
-        {/* ── Account ── */}
         <MenuSection title="Account" items={[
-          { icon: 'person-outline', label: 'Edit Profile' },
-          { icon: 'lock-closed-outline', label: 'Change Password' },
-          { icon: 'notifications-outline', label: 'Notifications' },
+          { icon: 'lock-closed-outline', label: 'Change Password', onPress: () => router.push('/(tabs)/settings/change-password' as any) },
+          { icon: 'notifications-outline', label: 'Notifications', onPress: () => router.push('/(tabs)/settings/notifications' as any) },
         ]} />
 
-        {/* ── Subscription ── */}
         <MenuSection title="Subscription" items={[
-          { icon: 'card-outline', label: 'Manage Plan' },
-          { icon: 'receipt-outline', label: 'Billing History' },
+          { icon: 'card-outline', label: 'Manage Plan', onPress: () => router.push('/(tabs)/settings/manage-plan' as any) },
+          { icon: 'receipt-outline', label: 'Billing History', onPress: () => router.push('/(tabs)/settings/billing-history' as any) },
         ]} />
 
-        {/* ── Support ── */}
         <MenuSection title="Support" items={[
-          { icon: 'help-circle-outline', label: 'Help Center' },
-          { icon: 'chatbubble-outline', label: 'Contact Support' },
-          { icon: 'document-text-outline', label: 'Terms of Service' },
-          { icon: 'shield-checkmark-outline', label: 'Privacy Policy' },
+          { icon: 'help-circle-outline', label: 'Help Center', onPress: () => router.push('/(tabs)/settings/help-center' as any) },
+          { icon: 'chatbubble-outline', label: 'Contact Support', onPress: () => router.push('/(tabs)/settings/contact-support' as any) },
+          { icon: 'document-text-outline', label: 'Terms of Service', onPress: () => router.push('/(tabs)/settings/terms' as any) },
+          { icon: 'shield-checkmark-outline', label: 'Privacy Policy', onPress: () => router.push('/(tabs)/settings/privacy' as any) },
         ]} />
 
-        {/* Sign Out */}
         <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut} activeOpacity={0.6}>
           <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
           <Text style={styles.signOutText}>Sign Out</Text>
@@ -233,7 +231,10 @@ export default function SettingsScreen() {
   );
 }
 
-function MenuSection({ title, items }: { title: string; items: { icon: IoniconsName; label: string }[] }) {
+function MenuSection({ title, items }: {
+  title: string;
+  items: { icon: IoniconsName; label: string; onPress?: () => void }[];
+}) {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -242,6 +243,7 @@ function MenuSection({ title, items }: { title: string; items: { icon: IoniconsN
           <TouchableOpacity
             key={item.label}
             style={[styles.menuItem, index < items.length - 1 && styles.divider]}
+            onPress={item.onPress}
             activeOpacity={0.6}
           >
             <View style={styles.menuItemLeft}>
@@ -272,101 +274,76 @@ const styles = StyleSheet.create({
   profileCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
+    padding: 16,
     marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
   avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
+    flexShrink: 0,
   },
-  avatarText: { color: '#fff', fontSize: 28, fontWeight: '700' },
-  displayName: { fontSize: 20, fontWeight: '700', color: COLORS.text, marginBottom: 4 },
-  email: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 10 },
-  badgeRow: { flexDirection: 'row', gap: 8 },
+  avatarText: { color: '#fff', fontSize: 24, fontWeight: '700' },
+  profileInfo: { flex: 1 },
+  displayName: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  email: { fontSize: 13, color: COLORS.textSecondary, marginTop: 1 },
+  profileBio: { fontSize: 12, color: COLORS.textSecondary, marginTop: 3, fontStyle: 'italic' },
+  badgeRow: { flexDirection: 'row', gap: 6, marginTop: 6 },
   roleBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.background,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: COLORS.background, borderRadius: 20,
+    paddingHorizontal: 10, paddingVertical: 4,
   },
-  roleText: { fontSize: 12, fontWeight: '700' },
+  roleText: { fontSize: 11, fontWeight: '700' },
   tierBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.primary + '15',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: COLORS.primary + '15', borderRadius: 20,
+    paddingHorizontal: 10, paddingVertical: 4,
   },
-  tierText: { fontSize: 12, fontWeight: '600', color: COLORS.primary },
+  tierText: { fontSize: 11, fontWeight: '600', color: COLORS.primary },
 
   section: { marginBottom: 16 },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 8,
-    marginLeft: 4,
+    fontSize: 12, fontWeight: '700', color: COLORS.textSecondary,
+    textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8, marginLeft: 4,
   },
   sectionCard: { backgroundColor: COLORS.surface, borderRadius: 16, overflow: 'hidden' },
   divider: { borderBottomWidth: 1, borderBottomColor: COLORS.border },
 
   switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingVertical: 14, gap: 12,
   },
   switchLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   switchLabel: { fontSize: 15, color: COLORS.text, fontWeight: '500' },
   switchSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 1 },
 
   menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingVertical: 14,
   },
   menuItemLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   menuItemLabel: { fontSize: 15, color: COLORS.text, fontWeight: '500' },
+  menuItemSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 1 },
   inviteCodeValue: { fontSize: 15, color: COLORS.primary, fontWeight: '800', letterSpacing: 1, marginTop: 1 },
 
   qrContainer: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 24,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    alignItems: 'center', paddingVertical: 20, paddingHorizontal: 24,
+    borderTopWidth: 1, borderTopColor: COLORS.border,
   },
   qrImage: { width: 180, height: 180, borderRadius: 12 },
   qrCaption: { fontSize: 13, color: COLORS.textSecondary, marginTop: 12, textAlign: 'center' },
   qrCode: { fontSize: 18, fontWeight: '800', color: COLORS.primary, marginTop: 6, letterSpacing: 2 },
 
   signOutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    paddingVertical: 16,
-    marginTop: 4,
-    marginBottom: 8,
-    ...SHADOWS.sm,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    backgroundColor: COLORS.surface, borderRadius: 16, paddingVertical: 16,
+    marginTop: 4, marginBottom: 8, ...SHADOWS.sm,
   },
   signOutText: { color: COLORS.error, fontSize: 16, fontWeight: '700' },
 });
