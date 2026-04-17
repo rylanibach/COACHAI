@@ -11,7 +11,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/hooks/useAuth';
-import { useConversations } from '@/src/hooks/useMessages';
+import { useConversations, makeConversationId } from '@/src/hooks/useMessages';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { Conversation } from '@/src/models';
 
@@ -48,7 +48,15 @@ export default function MessagesScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const role = user?.role ?? 'coach';
+  const isAthlete = role === 'athlete';
   const { conversations, loading } = useConversations(user?.id ?? '', role);
+
+  function handleMessageCoach() {
+    if (!user?.coachId || !user?.id) return;
+    const convId = makeConversationId(user.coachId, user.id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router.push(`/(tabs)/messages/${convId}` as any);
+  }
 
   function otherName(conv: Conversation): string {
     return role === 'coach' ? conv.athleteName : conv.coachName;
@@ -135,9 +143,17 @@ export default function MessagesScreen() {
             <Text style={styles.emptyTitle}>No messages yet</Text>
             <Text style={styles.emptySubtitle}>
               {role === 'coach'
-                ? 'When athletes message you, their conversations will appear here.'
-                : 'Send a message to your coach to get started.'}
+                ? 'When athletes message you, conversations will appear here.'
+                : user?.coachId
+                  ? 'Start a conversation with your coach!'
+                  : 'Connect with a coach in the Discover tab to start messaging.'}
             </Text>
+            {isAthlete && user?.coachId && (
+              <TouchableOpacity style={styles.emptyButton} onPress={handleMessageCoach}>
+                <Ionicons name="chatbubble-ellipses" size={18} color="#fff" />
+                <Text style={styles.emptyButtonText}>Message My Coach</Text>
+              </TouchableOpacity>
+            )}
           </View>
         }
       />
@@ -227,4 +243,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
   },
+  emptyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginTop: 20,
+    ...SHADOWS.md,
+  },
+  emptyButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

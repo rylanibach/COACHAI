@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform } from 'react-native';
-import { COLORS, SHADOWS } from '@/src/utils/constants';
+import { COLORS } from '@/src/utils/constants';
 import { useAuth } from '@/src/hooks/useAuth';
 
 export default function TabLayout() {
@@ -40,6 +40,7 @@ export default function TabLayout() {
         headerTintColor: COLORS.primary,
       }}
     >
+      {/* ── SHARED ──────────────────────────────── */}
       <Tabs.Screen
         name="index"
         options={{
@@ -51,47 +52,76 @@ export default function TabLayout() {
         }}
       />
 
-      {/* Hide client management tabs for athletes */}
+      {/* ── COACH ONLY ──────────────────────────── */}
       <Tabs.Screen
         name="clients"
         options={{
-          title: isAthlete ? 'Progress' : 'Clients',
+          title: 'Clients',
           headerShown: false,
+          href: isAthlete ? null : undefined,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={isAthlete ? (focused ? 'fitness' : 'fitness-outline') : (focused ? 'people' : 'people-outline')}
-              size={focused ? 26 : 22}
-              color={color}
-            />
+            <Ionicons name={focused ? 'people' : 'people-outline'} size={focused ? 26 : 22} color={color} />
           ),
         }}
       />
-
       <Tabs.Screen
         name="calendar"
         options={{
-          title: isAthlete ? 'Schedule' : 'Calendar',
+          title: 'Calendar',
+          href: isAthlete ? null : undefined,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={focused ? 26 : 22} color={color} />
           ),
         }}
       />
-
       <Tabs.Screen
         name="ai-tools"
         options={{
-          title: isAthlete ? 'Nutrition' : 'AI Tools',
+          title: 'AI Tools',
           headerShown: false,
+          href: isAthlete ? null : undefined,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={isAthlete ? (focused ? 'nutrition' : 'nutrition-outline') : (focused ? 'sparkles' : 'sparkles-outline')}
-              size={focused ? 26 : 22}
-              color={color}
-            />
+            <Ionicons name={focused ? 'sparkles' : 'sparkles-outline'} size={focused ? 26 : 22} color={color} />
           ),
         }}
       />
 
+      {/* ── ATHLETE ONLY ────────────────────────── */}
+      <Tabs.Screen
+        name="workout"
+        options={{
+          title: 'Workouts',
+          headerShown: false,
+          href: isAthlete ? undefined : null,
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'barbell' : 'barbell-outline'} size={focused ? 26 : 22} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="discover"
+        options={{
+          title: 'Discover',
+          headerShown: false,
+          href: isAthlete ? undefined : null,
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'compass' : 'compass-outline'} size={focused ? 26 : 22} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="nutrition"
+        options={{
+          title: 'Nutrition',
+          headerShown: false,
+          href: isAthlete ? undefined : null,
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'nutrition' : 'nutrition-outline'} size={focused ? 26 : 22} color={color} />
+          ),
+        }}
+      />
+
+      {/* ── SHARED ──────────────────────────────── */}
       <Tabs.Screen
         name="messages"
         options={{
@@ -102,7 +132,6 @@ export default function TabLayout() {
           ),
         }}
       />
-
       <Tabs.Screen
         name="settings"
         options={{
@@ -114,11 +143,8 @@ export default function TabLayout() {
         }}
       />
 
-      {/* Hidden routes — accessed via router.push from within the app */}
+      {/* ── HIDDEN (rendered elsewhere) ─────────── */}
       <Tabs.Screen name="athlete-home" options={{ href: null }} />
-      <Tabs.Screen name="workout" options={{ href: null }} />
-      <Tabs.Screen name="nutrition" options={{ href: null }} />
-      <Tabs.Screen name="discover" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useDiscoverCoaches } from '@/src/hooks/useDiscoverCoaches';
+import { useCoachReviews } from '@/src/hooks/useReviews';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { User } from '@/src/models';
 
@@ -131,6 +132,7 @@ export default function DiscoverScreen() {
 
 function CoachCard({ coach, router }: { coach: User; router: ReturnType<typeof useRouter> }) {
   const color = avatarColor(coach.displayName);
+  const { reviews, avgRating } = useCoachReviews(coach.id);
   return (
     <TouchableOpacity
       style={[styles.coachCard, SHADOWS.sm]}
@@ -152,6 +154,12 @@ function CoachCard({ coach, router }: { coach: User; router: ReturnType<typeof u
           <View style={styles.coachLocation}>
             <Ionicons name="location-outline" size={12} color={COLORS.textSecondary} />
             <Text style={styles.coachLocationText}>{coach.location}</Text>
+          </View>
+        )}
+        {reviews.length > 0 && (
+          <View style={styles.coachRating}>
+            <Ionicons name="star" size={12} color="#F59E0B" />
+            <Text style={styles.coachRatingText}>{avgRating.toFixed(1)} ({reviews.length})</Text>
           </View>
         )}
         {coach.bio && (
@@ -235,6 +243,8 @@ const styles = StyleSheet.create({
   coachRate: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
   coachLocation: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
   coachLocationText: { fontSize: 12, color: COLORS.textSecondary },
+  coachRating: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3 },
+  coachRatingText: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
   coachBio: { fontSize: 13, color: COLORS.textSecondary, marginTop: 6, lineHeight: 18 },
   specialtyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   specialtyChip: {

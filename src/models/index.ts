@@ -90,6 +90,27 @@ export interface GeneratedContent {
 
 // Two-sided platform models
 
+export interface CoachRequest {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  athleteName: string;
+  athleteEmail: string;
+  message: string;        // optional intro message from athlete
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: Date;
+}
+
+export interface Review {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  athleteName: string;
+  rating: number;         // 1–5
+  comment: string;
+  createdAt: Date;
+}
+
 export interface Conversation {
   id: string;               // coachId_athleteId
   coachId: string;

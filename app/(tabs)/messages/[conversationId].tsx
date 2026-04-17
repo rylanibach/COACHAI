@@ -13,6 +13,8 @@ import {
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { doc, getDoc } from 'firebase/firestore';
+import { getDb } from '@/src/services/firebase';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useMessages, useSendMessage } from '@/src/hooks/useMessages';
 import { COLORS } from '@/src/utils/constants';
@@ -60,16 +62,48 @@ export default function ChatScreen() {
   const listRef = useRef<FlatList>(null);
 
   // Parse coachId and athleteId from conversationId (format: coachId_athleteId)
-  const [coachId, athleteId] = (conversationId ?? '').split('_');
+  // Note: Firebase UIDs use only [a-zA-Z0-9] so a single underscore separator is safe
+  const underscoreIdx = (conversationId ?? '').indexOf('_');
+  const coachId = underscoreIdx >= 0 ? (conversationId ?? '').slice(0, underscoreIdx) : '';
+  const athleteId = underscoreIdx >= 0 ? (conversationId ?? '').slice(underscoreIdx + 1) : '';
 
-  // Figure out the other person's name from messages or conversation context
-  const otherPersonName = messages.length > 0
-    ? messages.find((m) => m.senderId !== user?.id)?.senderName ?? 'Chat'
-    : 'Chat';
+  // Look up the other person's name from Firestore (covers new conversations with no messages)
+  const [otherName, setOtherName] = useState('Chat');
+  const [coachName, setCoachName] = useState('');
+  const [athleteName, setAthleteName] = useState('');
+
+  useEffect(() => {
+    if (!coachId || !athleteId) return;
+    const db = getDb();
+    const otherId = user?.role === 'coach' ? athleteId : coachId;
+    getDoc(doc(db, 'users', otherId)).then((snap) => {
+      if (snap.exists()) {
+        const name = snap.data().displayName as string || 'User';
+        setOtherName(name);
+      }
+    }).catch(() => {});
+
+    // Also load both names for the conversation metadata
+    Promise.all([
+      getDoc(doc(db, 'users', coachId)),
+      getDoc(doc(db, 'users', athleteId)),
+    ]).then(([coachSnap, athleteSnap]) => {
+      if (coachSnap.exists()) setCoachName((coachSnap.data().displayName as string) || 'Coach');
+      if (athleteSnap.exists()) setAthleteName((athleteSnap.data().displayName as string) || 'Athlete');
+    }).catch(() => {});
+  }, [coachId, athleteId, user?.role]);
+
+  // Fallback: derive name from existing messages
+  useEffect(() => {
+    if (otherName === 'Chat' && messages.length > 0) {
+      const other = messages.find((m) => m.senderId !== user?.id);
+      if (other?.senderName) setOtherName(other.senderName);
+    }
+  }, [messages, user?.id, otherName]);
 
   useLayoutEffect(() => {
-    navigation.setOptions({ title: otherPersonName });
-  }, [otherPersonName, navigation]);
+    navigation.setOptions({ title: otherName });
+  }, [otherName, navigation]);
 
   // Mark conversation as read when opened
   useEffect(() => {
@@ -92,13 +126,15 @@ export default function ChatScreen() {
       const isCoach = user.role === 'coach';
       await sendMessage({
         coachId,
-        coachName: isCoach ? user.displayName : otherPersonName,
+        coachName: isCoach ? user.displayName : coachName || otherName,
         athleteId,
-        athleteName: isCoach ? otherPersonName : user.displayName,
+        athleteName: isCoach ? (athleteName || otherName) : user.displayName,
         senderId: user.id,
         senderName: user.displayName,
         text: trimmed,
       });
+    } catch (err) {
+      console.error('Send message error:', err);
     } finally {
       setSending(false);
     }
@@ -129,8 +165,10 @@ export default function ChatScreen() {
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="chatbubble-outline" size={48} color={COLORS.textLight} />
-            <Text style={styles.emptyText}>Send the first message!</Text>
+            <View style={styles.emptyIconCircle}>
+              <Ionicons name="chatbubble-outline" size={40} color={COLORS.textLight} />
+            </View>
+            <Text style={styles.emptyText}>Say hello to {otherName}!</Text>
           </View>
         }
         renderItem={({ item }) => {
@@ -157,9 +195,7 @@ export default function ChatScreen() {
                 </Text>
                 <Text style={[styles.bubbleTime, isMine ? styles.bubbleTimeMine : styles.bubbleTimeTheirs]}>
                   {formatTime(item.createdAt)}
-                  {isMine && (
-                    <Text> {item.read ? ' ✓✓' : ' ✓'}</Text>
-                  )}
+                  {isMine && <Text> {item.read ? '✓✓' : '✓'}</Text>}
                 </Text>
               </View>
             </View>
@@ -171,7 +207,7 @@ export default function ChatScreen() {
       <View style={[styles.inputBar, { paddingBottom: insets.bottom + 8 }]}>
         <TextInput
           style={styles.input}
-          placeholder="Message…"
+          placeholder={`Message ${otherName}…`}
           placeholderTextColor={COLORS.textLight}
           value={text}
           onChangeText={setText}
@@ -234,10 +270,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingBottom: 6,
   },
-  bubbleMine: {
-    backgroundColor: COLORS.primary,
-    borderBottomRightRadius: 4,
-  },
+  bubbleMine: { backgroundColor: COLORS.primary, borderBottomRightRadius: 4 },
   bubbleTheirs: {
     backgroundColor: COLORS.surface,
     borderBottomLeftRadius: 4,
@@ -257,10 +290,18 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 120,
+    marginTop: 100,
     gap: 12,
   },
-  emptyText: { fontSize: 15, color: COLORS.textLight },
+  emptyIconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: COLORS.primary + '12',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyText: { fontSize: 15, color: COLORS.textLight, fontWeight: '500' },
 
   inputBar: {
     flexDirection: 'row',
