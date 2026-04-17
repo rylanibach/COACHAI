@@ -118,6 +118,7 @@ export default function TabLayout() {
       <Tabs.Screen name="athlete-home" options={{ href: null }} />
       <Tabs.Screen name="workout" options={{ href: null }} />
       <Tabs.Screen name="nutrition" options={{ href: null }} />
+      <Tabs.Screen name="discover" options={{ href: null }} />
     </Tabs>
   );
 }

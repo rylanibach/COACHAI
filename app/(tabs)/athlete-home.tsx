@@ -43,7 +43,8 @@ export default function AthleteHomeScreen() {
   }
 
   function handleFindCoach() {
-    Alert.alert('Find a Coach', 'Coach discovery coming soon!');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router.push('/(tabs)/discover' as any);
   }
 
   return (
