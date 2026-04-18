@@ -16,19 +16,9 @@ import { useAuth } from '@/src/hooks/useAuth';
 import { getDb } from '@/src/services/firebase';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import { useState } from 'react';
+import { generateInviteCode } from '@/src/utils/coachData';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
-
-function generateInviteCode(uid: string): string {
-  if (!uid) return '';
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const positions = [0, 4, 8, 12, 16, 20];
-  let code = 'FC';
-  for (const pos of positions) {
-    code += chars[uid.charCodeAt(pos % uid.length) % chars.length];
-  }
-  return code;
-}
 
 export default function SettingsScreen() {
   const { user, signOut } = useAuth();
@@ -203,10 +193,62 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        <MenuSection title="Account" items={[
-          { icon: 'lock-closed-outline', label: 'Change Password', onPress: () => router.push('/(tabs)/settings/change-password' as any) },
-          { icon: 'notifications-outline', label: 'Notifications', onPress: () => router.push('/(tabs)/settings/notifications' as any) },
-        ]} />
+        {/* Account section with My Goal row for athletes */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account</Text>
+          <View style={[styles.sectionCard, SHADOWS.sm]}>
+            {!isCoach && (
+              <>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => router.push(
+                    (user?.calorieGoal
+                      ? '/(tabs)/settings/my-goal'
+                      : '/(tabs)/settings/goal-setup') as any
+                  )}
+                  activeOpacity={0.6}
+                >
+                  <View style={styles.menuItemLeft}>
+                    <Ionicons name="trophy-outline" size={20} color={COLORS.secondary} />
+                    <View>
+                      <Text style={styles.menuItemLabel}>My Goal</Text>
+                      <Text style={styles.menuItemSub}>
+                        {user?.calorieGoal
+                          ? `${user.calorieGoal.toLocaleString()} kcal/day · ${user.goalType === 'lose_weight' ? 'Lose Weight' : user.goalType === 'gain_muscle' ? 'Gain Muscle' : 'Maintain Weight'}`
+                          : 'Set up your calorie goal'}
+                      </Text>
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={COLORS.textLight} />
+                </TouchableOpacity>
+                <View style={styles.divider} />
+              </>
+            )}
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => router.push('/(tabs)/settings/change-password' as any)}
+              activeOpacity={0.6}
+            >
+              <View style={styles.menuItemLeft}>
+                <Ionicons name="lock-closed-outline" size={20} color={COLORS.textSecondary} />
+                <Text style={styles.menuItemLabel}>Change Password</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={COLORS.textLight} />
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => router.push('/(tabs)/settings/notifications' as any)}
+              activeOpacity={0.6}
+            >
+              <View style={styles.menuItemLeft}>
+                <Ionicons name="notifications-outline" size={20} color={COLORS.textSecondary} />
+                <Text style={styles.menuItemLabel}>Notifications</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={COLORS.textLight} />
+            </TouchableOpacity>
+          </View>
+        </View>
 
         <MenuSection title="Subscription" items={[
           { icon: 'card-outline', label: 'Manage Plan', onPress: () => router.push('/(tabs)/settings/manage-plan' as any) },

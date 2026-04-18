@@ -18,14 +18,12 @@ import { updateProfile } from 'firebase/auth';
 import { getFirebaseAuth, getDb } from '@/src/services/firebase';
 import { useAuth } from '@/src/hooks/useAuth';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
-
-const COACH_SPECIALTIES = [
-  'Strength Training', 'Weight Loss', 'Cardio & Endurance', 'HIIT',
-  'Yoga & Flexibility', 'Nutrition Coaching', 'Sports Performance',
-  'Bodybuilding', 'Rehabilitation', 'Senior Fitness',
-  'Youth & Teen Fitness', 'Online Coaching', 'Pilates', 'CrossFit',
-  'Marathon Training', 'Powerlifting',
-];
+import {
+  lbsToKg, kgToLbs, ftInToCm, cmToFtIn,
+  buildGoalProfile,
+} from '@/src/utils/tdee';
+import type { ActivityLevel, GoalType } from '@/src/utils/tdee';
+import { COACH_SPECIALTIES } from '@/src/utils/coachData';
 
 const ATHLETE_GOALS = [
   'Lose Weight', 'Build Muscle', 'Improve Endurance', 'Increase Strength',
@@ -46,6 +44,22 @@ export default function EditProfileScreen() {
   const [fitnessGoals, setFitnessGoals] = useState<string[]>(
     Array.isArray(user?.fitnessGoals) ? user.fitnessGoals as string[] : []
   );
+
+  // Athlete body stats
+  const [sex, setSex] = useState<'male' | 'female' | undefined>(user?.sex);
+  const [ageStr, setAgeStr] = useState(user?.age ? String(user.age) : '');
+  const [useMetric, setUseMetric] = useState(true); // height/weight unit toggle
+  // Height — stored as cm, displayed as ft/in or cm
+  const initCm = user?.height ?? 0;
+  const initFtIn = initCm ? cmToFtIn(initCm) : { ft: 5, inches: 8 };
+  const [heightCm, setHeightCm] = useState(initCm ? String(initCm) : '');
+  const [heightFt, setHeightFt] = useState(initCm ? String(initFtIn.ft) : '');
+  const [heightIn, setHeightIn] = useState(initCm ? String(initFtIn.inches) : '');
+  // Weight — stored as kg
+  const initKg = user?.weight ?? 0;
+  const [weightKgStr, setWeightKgStr] = useState(initKg ? String(initKg) : '');
+  const [weightLbsStr, setWeightLbsStr] = useState(initKg ? String(kgToLbs(initKg)) : '');
+
   const [saving, setSaving] = useState(false);
 
   function toggleSpecialty(s: string) {
@@ -88,6 +102,54 @@ export default function EditProfileScreen() {
         update.hourlyRate = hourlyRate ? parseFloat(hourlyRate) : null;
       } else {
         update.fitnessGoals = fitnessGoals;
+        // Athlete body stats
+        if (sex) update.sex = sex;
+        const age = parseInt(ageStr);
+        if (!isNaN(age) && age > 0) update.age = age;
+
+        // Height
+        let newHeightCm: number | undefined;
+        if (useMetric) {
+          const cm = parseFloat(heightCm);
+          if (!isNaN(cm) && cm > 0) { update.height = Math.round(cm); newHeightCm = Math.round(cm); }
+        } else {
+          const ft = parseInt(heightFt);
+          const inches = parseInt(heightIn);
+          if (!isNaN(ft) && !isNaN(inches)) { const cm = ftInToCm(ft, inches); update.height = cm; newHeightCm = cm; }
+        }
+
+        // Weight
+        let newWeightKg: number | undefined;
+        if (useMetric) {
+          const kg = parseFloat(weightKgStr);
+          if (!isNaN(kg) && kg > 0) { update.weight = kg; newWeightKg = kg; }
+        } else {
+          const lbs = parseFloat(weightLbsStr);
+          if (!isNaN(lbs) && lbs > 0) { const kg = lbsToKg(lbs); update.weight = kg; newWeightKg = kg; }
+        }
+
+        // Auto-recalculate goals if body stats changed and a goal already exists
+        if (user.calorieGoal && user.activityLevel && user.goalType) {
+          const weightForCalc = newWeightKg ?? user.weight;
+          const heightForCalc = newHeightCm ?? user.height;
+          const ageForCalc = !isNaN(age) ? age : user.age;
+          const sexForCalc = sex ?? user.sex;
+          if (weightForCalc && heightForCalc && ageForCalc && sexForCalc) {
+            const profile = buildGoalProfile({
+              weight_kg: weightForCalc,
+              height_cm: heightForCalc,
+              age: ageForCalc,
+              sex: sexForCalc,
+              activityLevel: user.activityLevel as ActivityLevel,
+              goalType: user.goalType as GoalType,
+              weeklyGoalKg: user.weeklyGoalKg ?? 0,
+            });
+            update.calorieGoal = profile.calorieGoal;
+            update.proteinGoal = profile.protein;
+            update.carbsGoal = profile.carbs;
+            update.fatGoal = profile.fat;
+          }
+        }
       }
 
       await updateDoc(doc(db, 'users', user.id), update);
@@ -212,26 +274,164 @@ export default function EditProfileScreen() {
 
         {/* Athlete-only fields */}
         {!isCoach && (
-          <View style={[styles.card, SHADOWS.sm]}>
-            <Text style={styles.cardTitle}>Fitness Goals</Text>
-            <Text style={styles.cardHint}>What are you working towards?</Text>
-            <View style={styles.chipGrid}>
-              {ATHLETE_GOALS.map((g) => {
-                const active = fitnessGoals.includes(g);
-                return (
+          <>
+            {/* Body Stats */}
+            <View style={[styles.card, SHADOWS.sm]}>
+              <View style={styles.cardTitleRow}>
+                <Text style={styles.cardTitle}>Body Stats</Text>
+                {/* Unit toggle */}
+                <View style={styles.unitToggle}>
                   <TouchableOpacity
-                    key={g}
-                    style={[styles.chip, styles.chipAthlete, active && styles.chipAthleteActive]}
-                    onPress={() => toggleGoal(g)}
-                    activeOpacity={0.7}
+                    style={[styles.unitBtn, useMetric && styles.unitBtnActive]}
+                    onPress={() => setUseMetric(true)}
                   >
-                    {active && <Ionicons name="checkmark" size={12} color="#fff" />}
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{g}</Text>
+                    <Text style={[styles.unitBtnText, useMetric && styles.unitBtnTextActive]}>Metric</Text>
                   </TouchableOpacity>
-                );
-              })}
+                  <TouchableOpacity
+                    style={[styles.unitBtn, !useMetric && styles.unitBtnActive]}
+                    onPress={() => setUseMetric(false)}
+                  >
+                    <Text style={[styles.unitBtnText, !useMetric && styles.unitBtnTextActive]}>Imperial</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Sex */}
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Biological Sex</Text>
+                <View style={styles.segmentRow}>
+                  {(['male', 'female'] as const).map((s) => (
+                    <TouchableOpacity
+                      key={s}
+                      style={[styles.segmentBtn, sex === s && styles.segmentBtnActive]}
+                      onPress={() => setSex(s)}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons
+                        name={s === 'male' ? 'man-outline' : 'woman-outline'}
+                        size={16}
+                        color={sex === s ? '#fff' : COLORS.textSecondary}
+                      />
+                      <Text style={[styles.segmentBtnText, sex === s && styles.segmentBtnTextActive]}>
+                        {s === 'male' ? 'Male' : 'Female'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              {/* Age */}
+              <Field label="Age">
+                <TextInput
+                  style={styles.input}
+                  value={ageStr}
+                  onChangeText={setAgeStr}
+                  placeholder="e.g. 28"
+                  placeholderTextColor={COLORS.textLight}
+                  keyboardType="number-pad"
+                />
+              </Field>
+
+              {/* Height */}
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Height</Text>
+                {useMetric ? (
+                  <View style={styles.unitInputRow}>
+                    <TextInput
+                      style={[styles.input, { flex: 1 }]}
+                      value={heightCm}
+                      onChangeText={setHeightCm}
+                      placeholder="e.g. 178"
+                      placeholderTextColor={COLORS.textLight}
+                      keyboardType="decimal-pad"
+                    />
+                    <Text style={styles.unitSuffix}>cm</Text>
+                  </View>
+                ) : (
+                  <View style={styles.unitInputRow}>
+                    <TextInput
+                      style={[styles.input, styles.smallInput]}
+                      value={heightFt}
+                      onChangeText={setHeightFt}
+                      placeholder="5"
+                      placeholderTextColor={COLORS.textLight}
+                      keyboardType="number-pad"
+                    />
+                    <Text style={styles.unitSuffix}>ft</Text>
+                    <TextInput
+                      style={[styles.input, styles.smallInput]}
+                      value={heightIn}
+                      onChangeText={setHeightIn}
+                      placeholder="10"
+                      placeholderTextColor={COLORS.textLight}
+                      keyboardType="number-pad"
+                    />
+                    <Text style={styles.unitSuffix}>in</Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Weight */}
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Weight</Text>
+                {useMetric ? (
+                  <View style={styles.unitInputRow}>
+                    <TextInput
+                      style={[styles.input, { flex: 1 }]}
+                      value={weightKgStr}
+                      onChangeText={setWeightKgStr}
+                      placeholder="e.g. 75.0"
+                      placeholderTextColor={COLORS.textLight}
+                      keyboardType="decimal-pad"
+                    />
+                    <Text style={styles.unitSuffix}>kg</Text>
+                  </View>
+                ) : (
+                  <View style={styles.unitInputRow}>
+                    <TextInput
+                      style={[styles.input, { flex: 1 }]}
+                      value={weightLbsStr}
+                      onChangeText={setWeightLbsStr}
+                      placeholder="e.g. 165.0"
+                      placeholderTextColor={COLORS.textLight}
+                      keyboardType="decimal-pad"
+                    />
+                    <Text style={styles.unitSuffix}>lbs</Text>
+                  </View>
+                )}
+              </View>
+
+              {user?.calorieGoal && (
+                <View style={styles.recalcHint}>
+                  <Ionicons name="information-circle-outline" size={14} color={COLORS.primary} />
+                  <Text style={styles.recalcHintText}>
+                    Saving will automatically recalculate your calorie &amp; macro goals
+                  </Text>
+                </View>
+              )}
             </View>
-          </View>
+
+            <View style={[styles.card, SHADOWS.sm]}>
+              <Text style={styles.cardTitle}>Fitness Goals</Text>
+              <Text style={styles.cardHint}>What are you working towards?</Text>
+              <View style={styles.chipGrid}>
+                {ATHLETE_GOALS.map((g) => {
+                  const active = fitnessGoals.includes(g);
+                  return (
+                    <TouchableOpacity
+                      key={g}
+                      style={[styles.chip, styles.chipAthlete, active && styles.chipAthleteActive]}
+                      onPress={() => toggleGoal(g)}
+                      activeOpacity={0.7}
+                    >
+                      {active && <Ionicons name="checkmark" size={12} color="#fff" />}
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{g}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </>
         )}
 
         {/* Save button */}
@@ -328,4 +528,36 @@ const styles = StyleSheet.create({
   },
   saveBtnDisabled: { opacity: 0.6 },
   saveBtnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+
+  // Body stats
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  unitToggle: {
+    flexDirection: 'row', backgroundColor: COLORS.background,
+    borderRadius: 8, padding: 2,
+  },
+  unitBtn: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
+  unitBtnActive: { backgroundColor: COLORS.surface, ...SHADOWS.sm },
+  unitBtnText: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
+  unitBtnTextActive: { color: COLORS.primary },
+
+  segmentRow: { flexDirection: 'row', gap: 8 },
+  segmentBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    backgroundColor: COLORS.background, borderRadius: 10, paddingVertical: 12,
+    borderWidth: 1.5, borderColor: COLORS.border,
+  },
+  segmentBtnActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  segmentBtnText: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary },
+  segmentBtnTextActive: { color: '#fff' },
+
+  unitInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  smallInput: { width: 64 },
+  unitSuffix: { fontSize: 15, fontWeight: '600', color: COLORS.textSecondary, minWidth: 24 },
+
+  recalcHint: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 6,
+    backgroundColor: COLORS.primary + '10', borderRadius: 8,
+    padding: 10, marginTop: 4,
+  },
+  recalcHintText: { flex: 1, fontSize: 12, color: COLORS.primary, fontWeight: '500', lineHeight: 17 },
 });

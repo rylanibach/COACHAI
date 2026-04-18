@@ -32,13 +32,34 @@ export function useAuth() {
               photoURL: firebaseUser.photoURL,
               role: data.role || 'coach',
               subscriptionTier: data.subscriptionTier || 'free',
-              coachId: data.coachId,
+              // Coach fields
               bio: data.bio,
               specialties: data.specialties,
               hourlyRate: data.hourlyRate,
               location: data.location,
+              locationCoords: data.locationCoords,
               isDiscoverable: data.isDiscoverable,
+              // Athlete fields
+              coachId: data.coachId,
+              inviteCode: data.inviteCode,
+              height: data.height,
+              weight: data.weight,
               fitnessGoals: data.fitnessGoals,
+              // Push notifications
+              pushToken: data.pushToken,
+              notificationPrefs: data.notificationPrefs,
+              // Goal program fields
+              sex: data.sex,
+              age: data.age,
+              activityLevel: data.activityLevel,
+              goalType: data.goalType,
+              weeklyGoalKg: data.weeklyGoalKg,
+              targetWeight: data.targetWeight,
+              calorieGoal: data.calorieGoal,
+              proteinGoal: data.proteinGoal,
+              carbsGoal: data.carbsGoal,
+              fatGoal: data.fatGoal,
+              onboardingComplete: data.onboardingComplete,
               createdAt: data.createdAt?.toDate?.() || new Date(),
             });
           } else {
