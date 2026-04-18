@@ -29,7 +29,7 @@ export default function AthleteStatsScreen() {
 
   const heightFilled = useMetric
     ? !!heightCm && !isNaN(parseFloat(heightCm)) && parseFloat(heightCm) > 0
-    : !!heightFt && !isNaN(parseInt(heightFt));
+    : !!heightFt && !isNaN(parseInt(heightFt)) && parseInt(heightFt) > 0;
   const weightFilled = useMetric
     ? !!weightKg && !isNaN(parseFloat(weightKg)) && parseFloat(weightKg) > 0
     : !!weightLbs && !isNaN(parseFloat(weightLbs)) && parseFloat(weightLbs) > 0;
@@ -175,7 +175,11 @@ export default function AthleteStatsScreen() {
                 <TextInput
                   style={[styles.input, styles.smallInput]}
                   value={heightIn}
-                  onChangeText={setHeightIn}
+                  onChangeText={(v) => {
+                    const n = parseInt(v);
+                    if (v === '' || (isNaN(n))) { setHeightIn(v); return; }
+                    setHeightIn(String(Math.min(11, Math.max(0, n))));
+                  }}
                   placeholder="10"
                   placeholderTextColor="rgba(255,255,255,0.4)"
                   keyboardType="number-pad"
