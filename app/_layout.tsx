@@ -1,21 +1,30 @@
+// app/_layout.tsx
 import { useEffect } from 'react';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { ActivityIndicator, View, Text, StyleSheet } from 'react-native';
 import { useAuth } from '@/src/hooks/useAuth';
+import { usePushNotifications } from '@/src/hooks/usePushNotifications';
 import { COLORS } from '@/src/utils/constants';
 
 export default function RootLayout() {
   const { user, loading } = useAuth();
-  const segments = useSegments();
+  const segments = useSegments() as string[];
   const router = useRouter();
+
+  usePushNotifications(user?.id);
 
   useEffect(() => {
     if (loading) return;
+
     const inAuthGroup = segments[0] === '(auth)';
-    if (!user && !inAuthGroup) {
-      router.replace('/(auth)/sign-in');
-    } else if (user && inAuthGroup) {
-      router.replace('/(tabs)');
+    const inOnboardingGroup = segments[0] === '(onboarding)';
+
+    if (!user) {
+      if (!inAuthGroup) router.replace('/(auth)/sign-in');
+    } else if (!user.onboardingComplete) {
+      if (!inOnboardingGroup) router.replace('/(onboarding)/welcome');
+    } else {
+      if (inAuthGroup || inOnboardingGroup) router.replace('/(tabs)');
     }
   }, [user, loading, segments]);
 
