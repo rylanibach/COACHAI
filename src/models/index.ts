@@ -24,7 +24,7 @@ export interface User {
   inviteCode?: string;    // the code they used to join
   height?: number;        // cm
   weight?: number;        // kg
-  fitnessGoals?: string;
+  fitnessGoals?: string[];
   // Push notifications
   pushToken?: string;     // Expo push token (ExponentPushToken[...])
   notificationPrefs?: {
