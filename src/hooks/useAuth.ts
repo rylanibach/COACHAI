@@ -82,6 +82,7 @@ export function useAuth() {
             photoURL: firebaseUser.photoURL,
             role: 'coach',
             subscriptionTier: 'free',
+            onboardingComplete: undefined,
             createdAt: new Date(),
           });
         }
