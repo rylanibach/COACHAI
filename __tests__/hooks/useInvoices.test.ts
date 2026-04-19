@@ -62,7 +62,6 @@ describe('useInvoices', () => {
           description: 'Coaching session - 1hr',
           status: 'sent',
           dueDate: new Date('2024-04-01'),
-          pdfURL: null,
           createdAt: new Date('2024-03-20'),
         }),
       },
@@ -94,11 +93,13 @@ describe('useInvoices', () => {
 
     act(() => {
       result.current.addInvoice({
-        amount: 200,
+        coachId: 'coach-1',
+        coachName: 'Jane Coach',
+        clientName: 'John Athlete',
+        amount: 20000,
         description: 'Monthly coaching package',
-        status: 'draft',
+        status: 'sent',
         dueDate: new Date('2024-05-01'),
-        pdfURL: null,
       });
     });
 
