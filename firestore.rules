@@ -116,5 +116,29 @@ service cloud.firestore {
       allow update, delete: if request.auth != null
         && resource.data.athleteId == request.auth.uid;
     }
+
+    // ─── Invoices ────────────────────────────────────────────────────────────
+    // Coach can create and read/update invoices
+    // Client (athlete) can read and update their invoices (for Stripe payment intent)
+    match /invoices/{invoiceId} {
+      allow read: if request.auth != null
+                  && (request.auth.uid == resource.data.coachId
+                      || request.auth.uid == resource.data.clientId);
+      allow create: if request.auth != null
+                    && request.auth.uid == request.resource.data.coachId;
+      allow update: if request.auth != null
+                    && (request.auth.uid == resource.data.coachId
+                        || request.auth.uid == resource.data.clientId);
+      allow delete: if false;
+    }
+
+    // ─── Payouts ─────────────────────────────────────────────────────────────
+    // Only the coach who owns the payout can read it
+    // All writes are performed by Cloud Functions via Admin SDK
+    match /payouts/{payoutId} {
+      allow read: if request.auth != null
+                  && request.auth.uid == resource.data.coachId;
+      allow write: if false;
+    }
   }
 }
