@@ -45,7 +45,7 @@ export default function AthleteStatsScreen() {
       ? parseFloat(weightKg)
       : lbsToKg(parseFloat(weightLbs));
 
-    setData({ sex, age, height_cm, weight_kg });
+    setData({ sex, age, height_cm, weight_kg, unit: useMetric ? 'metric' : 'imperial' });
     router.push('/(onboarding)/athlete-activity' as any);
   }
 

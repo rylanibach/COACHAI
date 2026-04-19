@@ -1,0 +1,237 @@
+<style>
+  .flow { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .screen-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .screen-num { font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .screen-title { font-size: 12px; font-weight: 600; color: #0f172a; text-align: center; }
+  .phone {
+    width: 150px; height: 300px; border-radius: 26px;
+    border: 5px solid #1e293b; background: #fff;
+    overflow: hidden; position: relative;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+  }
+  .arrow { font-size: 20px; color: #cbd5e1; align-self: center; margin-top: -24px; flex-shrink: 0; }
+
+  .gs {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 16px 12px 14px; box-sizing: border-box;
+  }
+  .gs.green { background: linear-gradient(160deg, #059669 0%, #0EA5E9 100%); }
+  .gs.orange { background: linear-gradient(160deg, #F97316 0%, #EF4444 100%); }
+  .gs.purple { background: linear-gradient(160deg, #7C3AED 0%, #0EA5E9 100%); }
+  .gs.teal { background: linear-gradient(160deg, #059669 0%, #0d9488 100%); }
+  .gs.dark { background: linear-gradient(160deg, #1e293b 0%, #334155 100%); }
+
+  .gs .emoji { font-size: 32px; margin-top: 10px; margin-bottom: 8px; }
+  .gs h4 { color: #fff; font-size: 13px; font-weight: 800; text-align: center; margin: 0 0 4px; line-height: 1.3; }
+  .gs p { color: rgba(255,255,255,0.75); font-size: 9px; text-align: center; margin: 0 0 auto; line-height: 1.4; }
+
+  .gs .dots { display: flex; gap: 4px; margin-top: 10px; margin-bottom: 8px; }
+  .gs .dot { width: 5px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.35); }
+  .gs .dot.active { width: 14px; background: #fff; }
+  .gs .dot.done { background: rgba(255,255,255,0.7); }
+
+  .gs .btn {
+    width: 100%; background: #fff; border-radius: 10px;
+    padding: 8px; text-align: center; font-weight: 800; font-size: 10px;
+    box-sizing: border-box;
+  }
+  .gs .btn.primary { color: #059669; }
+  .gs .btn.orange-text { color: #F97316; }
+  .gs .btn.purple-text { color: #7C3AED; }
+  .gs .btn.teal-text { color: #059669; }
+  .gs .skip { color: rgba(255,255,255,0.6); font-size: 9px; text-align: center; margin-top: 5px; font-weight: 600; }
+
+  .gs .input-row { display: flex; gap: 4px; width: 100%; margin-bottom: 6px; }
+  .gs .input-box {
+    flex: 1; background: rgba(255,255,255,0.2); border-radius: 8px;
+    padding: 6px 4px; text-align: center; color: #fff; font-size: 9px; font-weight: 700;
+  }
+  .gs .input-box .val { font-size: 14px; font-weight: 900; display: block; }
+  .gs .input-box .lbl { font-size: 8px; opacity: 0.7; }
+
+  .gs .toggle-row { display: flex; gap: 5px; width: 100%; margin-bottom: 8px; }
+  .gs .toggle-btn {
+    flex: 1; background: rgba(255,255,255,0.15); border-radius: 8px;
+    padding: 6px 4px; text-align: center; color: rgba(255,255,255,0.7);
+    font-size: 9px; font-weight: 700;
+  }
+  .gs .toggle-btn.sel { background: #fff; color: #059669; }
+
+  .gs .macro-row { display: flex; gap: 4px; width: 100%; margin-bottom: 8px; }
+  .gs .macro-pill {
+    flex: 1; background: rgba(255,255,255,0.2); border-radius: 8px;
+    padding: 5px 3px; text-align: center;
+  }
+  .gs .macro-pill .mv { color: #fff; font-size: 11px; font-weight: 800; display: block; }
+  .gs .macro-pill .ml { color: rgba(255,255,255,0.65); font-size: 7px; }
+
+  .gs .goal-card {
+    width: 100%; background: rgba(255,255,255,0.15); border-radius: 8px;
+    padding: 6px 8px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;
+  }
+  .gs .goal-card.sel { background: rgba(255,255,255,0.35); }
+  .gs .goal-card .gi { font-size: 14px; }
+  .gs .goal-card .gt { color: #fff; font-size: 9px; font-weight: 700; }
+
+  .gs .coach-card {
+    width: 100%; background: rgba(255,255,255,0.2); border-radius: 8px;
+    padding: 8px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .gs .coach-av {
+    width: 28px; height: 28px; border-radius: 14px; background: rgba(255,255,255,0.3);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+  }
+  .gs .coach-info .cn { color: #fff; font-size: 9px; font-weight: 800; }
+  .gs .coach-info .cs { color: rgba(255,255,255,0.65); font-size: 8px; }
+</style>
+
+<h2>Athlete Onboarding — Screen Flow</h2>
+<p class="subtitle">6 screens · full-screen gradient style · coach connection is optional</p>
+
+<div class="flow">
+
+  <div class="screen-wrap">
+    <div class="screen-num">Screen 1</div>
+    <div class="phone">
+      <div class="gs green">
+        <div class="emoji">👋</div>
+        <h4>Hey, Alex!</h4>
+        <p style="margin-bottom:12px">Let's build your personalized fitness plan. It only takes 2 minutes.</p>
+        <div class="dots" style="margin-top:auto">
+          <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="btn primary" style="margin-top:8px">Let's go →</div>
+      </div>
+    </div>
+    <div class="screen-title">Welcome</div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <div class="screen-wrap">
+    <div class="screen-num">Screen 2</div>
+    <div class="phone">
+      <div class="gs green">
+        <div class="emoji">📏</div>
+        <h4>About You</h4>
+        <p>Your stats help us calculate the right calorie target.</p>
+        <div class="toggle-row" style="margin-top:8px">
+          <div class="toggle-btn sel">♂ Male</div>
+          <div class="toggle-btn">♀ Female</div>
+        </div>
+        <div class="input-row">
+          <div class="input-box"><span class="val">28</span><span class="lbl">Age</span></div>
+          <div class="input-box"><span class="val">5'10"</span><span class="lbl">Height</span></div>
+          <div class="input-box"><span class="val">175lb</span><span class="lbl">Weight</span></div>
+        </div>
+        <div class="dots">
+          <div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="btn primary">Continue →</div>
+      </div>
+    </div>
+    <div class="screen-title">Body Stats</div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <div class="screen-wrap">
+    <div class="screen-num">Screen 3</div>
+    <div class="phone">
+      <div class="gs teal">
+        <div class="emoji">🏃</div>
+        <h4>Activity Level</h4>
+        <p style="margin-bottom:6px">How active are you on a typical week?</p>
+        <div class="goal-card"><span class="gi">🪑</span><span class="gt">Sedentary — desk job</span></div>
+        <div class="goal-card sel"><span class="gi">🚶</span><span class="gt">Lightly active — 1-3×/wk</span></div>
+        <div class="goal-card"><span class="gi">🏋️</span><span class="gt">Moderate — 3-5×/wk</span></div>
+        <div class="dots" style="margin-top:auto">
+          <div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="btn teal-text" style="margin-top:6px">Continue →</div>
+      </div>
+    </div>
+    <div class="screen-title">Activity Level</div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <div class="screen-wrap">
+    <div class="screen-num">Screen 4</div>
+    <div class="phone">
+      <div class="gs orange">
+        <div class="emoji">🎯</div>
+        <h4>What's your goal?</h4>
+        <p style="margin-bottom:6px">We'll adjust your calorie target to match.</p>
+        <div class="goal-card sel"><span class="gi">📉</span><span class="gt">Lose Weight</span></div>
+        <div class="goal-card"><span class="gi">⚖️</span><span class="gt">Maintain Weight</span></div>
+        <div class="goal-card"><span class="gi">💪</span><span class="gt">Gain Muscle</span></div>
+        <div class="dots" style="margin-top:auto">
+          <div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="btn orange-text" style="margin-top:6px">Continue →</div>
+      </div>
+    </div>
+    <div class="screen-title">Goal Type</div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <div class="screen-wrap">
+    <div class="screen-num">Screen 5</div>
+    <div class="phone">
+      <div class="gs purple">
+        <div class="emoji">✨</div>
+        <h4>Your Plan is Ready</h4>
+        <p style="margin-bottom:8px">Based on your stats, here's your daily target:</p>
+        <div style="background:rgba(255,255,255,0.2);border-radius:10px;padding:8px;width:100%;box-sizing:border-box;text-align:center;margin-bottom:8px">
+          <div style="color:#fff;font-size:22px;font-weight:900">1,850</div>
+          <div style="color:rgba(255,255,255,0.7);font-size:8px;font-weight:700">KCAL / DAY</div>
+        </div>
+        <div class="macro-row">
+          <div class="macro-pill"><span class="mv">158g</span><span class="ml">Protein</span></div>
+          <div class="macro-pill"><span class="mv">180g</span><span class="ml">Carbs</span></div>
+          <div class="macro-pill"><span class="mv">52g</span><span class="ml">Fat</span></div>
+        </div>
+        <div class="dots">
+          <div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div>
+        </div>
+        <div class="btn purple-text" style="margin-top:6px">Looks good! →</div>
+      </div>
+    </div>
+    <div class="screen-title">Your Plan</div>
+  </div>
+
+  <div class="arrow">→</div>
+
+  <div class="screen-wrap">
+    <div class="screen-num">Screen 6</div>
+    <div class="phone">
+      <div class="gs dark">
+        <div class="emoji">🤝</div>
+        <h4>Connect with a Coach</h4>
+        <p style="margin-bottom:8px">Have an invite code? Enter it below, or find one in Discover.</p>
+        <div style="background:rgba(255,255,255,0.15);border-radius:8px;padding:6px 8px;width:100%;box-sizing:border-box;color:rgba(255,255,255,0.5);font-size:9px;margin-bottom:6px">Enter invite code...</div>
+        <div class="coach-card">
+          <div class="coach-av">👤</div>
+          <div class="coach-info">
+            <div class="cn">Or browse Discover →</div>
+            <div class="cs">Find certified coaches near you</div>
+          </div>
+        </div>
+        <div class="dots" style="margin-top:auto">
+          <div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div>
+        </div>
+        <div class="btn primary" style="margin-top:6px;color:#1e293b">Connect Coach</div>
+        <div class="skip">Skip — I'll do this later</div>
+      </div>
+    </div>
+    <div class="screen-title">Coach (optional)</div>
+  </div>
+
+</div>
+
+<div style="margin-top:24px;text-align:center;padding:16px;background:#f8fafc;border-radius:12px;max-width:760px;margin-left:auto;margin-right:auto">
+  <p style="margin:0;font-size:13px;color:#475569"><strong>Coach onboarding</strong> (separate path): Welcome → Bio &amp; specialties → Hourly rate → Discoverability toggle → Done</p>
+</div>

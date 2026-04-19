@@ -14,10 +14,6 @@ import { useAuth } from '@/src/hooks/useAuth';
 import { useNutrition } from '@/src/hooks/useNutrition';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
-const CALORIE_GOAL = 2000;
-const PROTEIN_GOAL = 150;
-const CARBS_GOAL = 250;
-const FAT_GOAL = 65;
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -28,6 +24,11 @@ export default function NutritionScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { logs, loading } = useNutrition(user?.id ?? '', todayStr());
+
+  const calorieGoal = user?.calorieGoal ?? 2000;
+  const proteinGoal = user?.proteinGoal ?? 150;
+  const carbsGoal = user?.carbsGoal ?? 250;
+  const fatGoal = user?.fatGoal ?? 65;
 
   const todayTotals = useMemo(() => {
     return logs.reduce(
@@ -51,7 +52,7 @@ export default function NutritionScreen() {
     );
   }
 
-  const calorieProgress = Math.min(todayTotals.calories / CALORIE_GOAL, 1);
+  const calorieProgress = Math.min(todayTotals.calories / calorieGoal, 1);
 
   return (
     <View style={styles.container}>
@@ -73,27 +74,46 @@ export default function NutritionScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* CTA banner if no goal set */}
+        {!user?.calorieGoal && (
+          <TouchableOpacity
+            style={styles.ctaBanner}
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            onPress={() => router.push('/(tabs)/settings/goal-setup' as any)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.ctaLeft}>
+              <Ionicons name="trophy-outline" size={22} color="#fff" />
+              <View>
+                <Text style={styles.ctaTitle}>Set Up Your Calorie Goal</Text>
+                <Text style={styles.ctaSub}>Get a personalized daily target based on your stats</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
+          </TouchableOpacity>
+        )}
+
         {/* Calorie ring card */}
         <View style={[styles.calorieCard, SHADOWS.md]}>
           <View style={styles.calorieCenter}>
             <Text style={styles.calorieNumber}>{todayTotals.calories}</Text>
             <Text style={styles.calorieLabel}>kcal eaten</Text>
-            <Text style={styles.calorieGoal}>Goal: {CALORIE_GOAL}</Text>
+            <Text style={styles.calorieGoal}>Goal: {calorieGoal}</Text>
           </View>
           {/* Progress bar */}
           <View style={styles.calorieBarTrack}>
             <View style={[styles.calorieBarFill, { width: `${calorieProgress * 100}%` }]} />
           </View>
           <Text style={styles.calorieRemaining}>
-            {Math.max(0, CALORIE_GOAL - todayTotals.calories)} kcal remaining
+            {Math.max(0, calorieGoal - todayTotals.calories)} kcal remaining
           </Text>
         </View>
 
         {/* Macros row */}
         <View style={styles.macroRow}>
-          <MacroCard label="Protein" value={todayTotals.protein} goal={PROTEIN_GOAL} unit="g" color="#8B5CF6" />
-          <MacroCard label="Carbs" value={todayTotals.carbs} goal={CARBS_GOAL} unit="g" color={COLORS.secondary} />
-          <MacroCard label="Fat" value={todayTotals.fat} goal={FAT_GOAL} unit="g" color="#EF4444" />
+          <MacroCard label="Protein" value={todayTotals.protein} goal={proteinGoal} unit="g" color="#8B5CF6" />
+          <MacroCard label="Carbs" value={todayTotals.carbs} goal={carbsGoal} unit="g" color={COLORS.secondary} />
+          <MacroCard label="Fat" value={todayTotals.fat} goal={fatGoal} unit="g" color="#EF4444" />
         </View>
 
         {/* Today's Meals */}
@@ -178,6 +198,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   scrollContent: { padding: 16 },
+
+  ctaBanner: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    gap: 12,
+  },
+  ctaLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  ctaTitle: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  ctaSub: { fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
 
   calorieCard: {
     backgroundColor: COLORS.surface,

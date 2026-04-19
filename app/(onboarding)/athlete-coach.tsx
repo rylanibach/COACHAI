@@ -18,7 +18,7 @@ interface CoachPreview {
 
 export default function AthleteCoachScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, patchUser } = useAuth();
 
   const [code, setCode] = useState('');
   const [validating, setValidating] = useState(false);
@@ -73,6 +73,7 @@ export default function AthleteCoachScreen() {
       const update: Record<string, unknown> = { onboardingComplete: true };
       if (coachId) update.coachId = coachId;
       await updateDoc(doc(db, 'users', user.id), update);
+      patchUser({ onboardingComplete: true, ...(coachId ? { coachId } : {}) });
       router.replace('/(tabs)');
     } catch (err) {
       console.error('Onboarding complete error:', err);

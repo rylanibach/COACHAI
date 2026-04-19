@@ -1,0 +1,109 @@
+<h2>Payments Tab Layout</h2>
+<p class="subtitle">How should the coach's Payments tab be organized?</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0f172a;padding:16px;font-family:sans-serif;color:#fff;border-radius:8px 8px 0 0">
+      <div style="background:#1e293b;border-radius:12px;padding:16px;margin-bottom:10px">
+        <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Available Balance</div>
+        <div style="font-size:28px;font-weight:900;color:#34d399">$1,240.00</div>
+        <div style="margin-top:10px">
+          <div style="background:#059669;border-radius:8px;padding:8px 14px;display:inline-block;font-size:13px;font-weight:700">Withdraw to Bank →</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <div style="flex:1;background:#1e293b;border-radius:8px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:800;color:#fff">$3,420</div>
+          <div style="font-size:10px;color:#64748b">This Month</div>
+        </div>
+        <div style="flex:1;background:#1e293b;border-radius:8px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:800;color:#f97316">$180</div>
+          <div style="font-size:10px;color:#64748b">Pending</div>
+        </div>
+        <div style="flex:1;background:#1e293b;border-radius:8px;padding:10px;text-align:center">
+          <div style="font-size:18px;font-weight:800;color:#fff">12</div>
+          <div style="font-size:10px;color:#64748b">Invoices</div>
+        </div>
+      </div>
+      <div style="background:#1e293b;border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px">Recent Invoices</div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #334155">
+          <div><div style="font-size:13px;font-weight:600">Sarah K.</div><div style="font-size:11px;color:#64748b">Monthly coaching</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#34d399">$300</div><div style="font-size:10px;color:#34d399">Paid</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0">
+          <div><div style="font-size:13px;font-weight:600">Mike T.</div><div style="font-size:11px;color:#64748b">Session pack</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#f97316">$180</div><div style="font-size:10px;color:#f97316">Pending</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Wallet First</h3>
+      <p>Balance + withdraw button at top. Stats row. Recent invoices below. One screen, everything visible.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0f172a;padding:16px;font-family:sans-serif;color:#fff;border-radius:8px 8px 0 0">
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <div style="flex:1;background:#059669;border-radius:8px;padding:8px;text-align:center;font-size:12px;font-weight:700">Invoices</div>
+        <div style="flex:1;background:#1e293b;border-radius:8px;padding:8px;text-align:center;font-size:12px;color:#64748b">Payouts</div>
+        <div style="flex:1;background:#1e293b;border-radius:8px;padding:8px;text-align:center;font-size:12px;color:#64748b">History</div>
+      </div>
+      <div style="background:#1e293b;border-radius:8px;padding:12px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #334155">
+          <div><div style="font-size:13px;font-weight:600">Sarah K.</div><div style="font-size:11px;color:#64748b">Monthly coaching</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#34d399">$300</div><div style="background:#d1fae5;color:#059669;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700">PAID</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #334155">
+          <div><div style="font-size:13px;font-weight:600">Mike T.</div><div style="font-size:11px;color:#64748b">Session pack</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#f97316">$180</div><div style="background:#ffedd5;color:#f97316;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700">PENDING</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0">
+          <div><div style="font-size:13px;font-weight:600">Emma R.</div><div style="font-size:11px;color:#64748b">Nutrition plan</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#94a3b8">$150</div><div style="background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:4px;padding:1px 6px;font-size:9px;font-weight:700">SENT</div></div>
+        </div>
+      </div>
+      <div style="background:#059669;border-radius:8px;padding:10px;text-align:center;font-size:13px;font-weight:700">+ New Invoice</div>
+    </div>
+    <div class="card-body">
+      <h3>B — Tabbed (Invoices / Payouts / History)</h3>
+      <p>Three sub-tabs. Invoices tab is default. Clean separation of concerns — each section has room to breathe.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0f172a;padding:16px;font-family:sans-serif;color:#fff;border-radius:8px 8px 0 0">
+      <div style="background:linear-gradient(135deg,#059669,#0ea5e9);border-radius:12px;padding:16px;margin-bottom:10px;text-align:center">
+        <div style="font-size:11px;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px">Available to Withdraw</div>
+        <div style="font-size:32px;font-weight:900">$1,240.00</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-bottom:12px">+ $180 pending</div>
+        <div style="display:flex;gap:8px;justify-content:center">
+          <div style="background:rgba(255,255,255,0.2);border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700">Withdraw</div>
+          <div style="background:rgba(255,255,255,0.2);border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700">+ Invoice</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Invoices</div>
+      <div style="background:#1e293b;border-radius:8px;padding:12px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #334155">
+          <div><div style="font-size:13px;font-weight:600">Sarah K.</div><div style="font-size:11px;color:#64748b">Monthly coaching</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#34d399">$300 ✓</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0">
+          <div><div style="font-size:13px;font-weight:600">Mike T.</div><div style="font-size:11px;color:#64748b">Session pack</div></div>
+          <div style="text-align:right"><div style="font-size:13px;font-weight:700;color:#f97316">$180 ⏳</div></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Payout History</div>
+      <div style="background:#1e293b;border-radius:8px;padding:10px">
+        <div style="font-size:13px;color:#64748b">Apr 15 — $920 → Chase ••4821</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — Hero Balance + Scrollable Feed</h3>
+      <p>Gradient hero card with balance + quick actions. Scrollable feed below with invoices then payout history. Everything on one screen.</p>
+    </div>
+  </div>
+
+</div>

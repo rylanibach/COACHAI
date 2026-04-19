@@ -1,0 +1,153 @@
+<style>
+  .phones { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .phone-label { font-size: 13px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+  .phone {
+    width: 220px; height: 440px; border-radius: 36px;
+    border: 6px solid #1e293b; background: #fff;
+    overflow: hidden; position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    flex-shrink: 0;
+  }
+  .phone-inner { width: 100%; height: 100%; overflow: hidden; position: relative; }
+
+  /* Option A – Full-screen hero */
+  .hero-full {
+    width: 100%; height: 100%;
+    background: linear-gradient(160deg, #059669 0%, #0EA5E9 100%);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-end; padding: 24px 20px;
+    box-sizing: border-box;
+  }
+  .hero-full .icon-circle {
+    position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+    width: 80px; height: 80px; border-radius: 40px;
+    background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+  }
+  .hero-full h3 { color: #fff; font-size: 20px; font-weight: 800; text-align: center; margin: 0 0 6px; }
+  .hero-full p { color: rgba(255,255,255,0.8); font-size: 12px; text-align: center; margin: 0 0 20px; line-height: 1.5; }
+  .hero-full .btn {
+    width: 100%; background: #fff; color: #059669;
+    border-radius: 14px; padding: 12px; text-align: center;
+    font-weight: 800; font-size: 14px; margin-bottom: 8px;
+  }
+  .hero-full .dots { display: flex; gap: 6px; justify-content: center; margin-top: 12px; }
+  .hero-full .dot { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.4); }
+  .hero-full .dot.active { width: 18px; background: #fff; }
+
+  /* Option B – Card bottom sheet */
+  .card-sheet { width: 100%; height: 100%; background: #f8fafc; display: flex; flex-direction: column; }
+  .card-sheet .top {
+    flex: 1; background: linear-gradient(160deg, #059669 0%, #0EA5E9 100%);
+    display: flex; align-items: center; justify-content: center; font-size: 52px;
+  }
+  .card-sheet .bottom {
+    background: #fff; border-radius: 24px 24px 0 0;
+    padding: 20px 18px; margin-top: -20px;
+  }
+  .card-sheet .progress { display: flex; gap: 4px; margin-bottom: 14px; }
+  .card-sheet .seg { height: 3px; border-radius: 2px; flex: 1; background: #e2e8f0; }
+  .card-sheet .seg.done { background: #059669; }
+  .card-sheet h3 { font-size: 17px; font-weight: 800; color: #0f172a; margin: 0 0 5px; }
+  .card-sheet p { font-size: 11px; color: #64748b; margin: 0 0 16px; line-height: 1.5; }
+  .card-sheet .btn {
+    width: 100%; background: #059669; color: #fff;
+    border-radius: 12px; padding: 11px; text-align: center;
+    font-weight: 800; font-size: 13px; box-sizing: border-box;
+  }
+
+  /* Option C – Minimal white */
+  .minimal { width: 100%; height: 100%; background: #fff; display: flex; flex-direction: column; padding: 28px 18px 24px; box-sizing: border-box; }
+  .minimal .step-label { font-size: 11px; font-weight: 700; color: #059669; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .minimal .progress { display: flex; gap: 4px; margin-bottom: 28px; }
+  .minimal .seg { height: 4px; border-radius: 2px; flex: 1; background: #e2e8f0; }
+  .minimal .seg.done { background: #059669; }
+  .minimal .icon-box {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: #d1fae5; display: flex; align-items: center; justify-content: center;
+    font-size: 26px; margin-bottom: 16px;
+  }
+  .minimal h3 { font-size: 20px; font-weight: 800; color: #0f172a; margin: 0 0 6px; }
+  .minimal p { font-size: 12px; color: #64748b; margin: 0; line-height: 1.5; flex: 1; }
+  .minimal .btn {
+    width: 100%; background: #059669; color: #fff;
+    border-radius: 14px; padding: 13px; text-align: center;
+    font-weight: 800; font-size: 14px; margin-top: 20px; box-sizing: border-box;
+  }
+  .minimal .skip { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 10px; font-weight: 600; }
+</style>
+
+<h2>Onboarding Screen Style</h2>
+<p class="subtitle">Pick the layout that feels right for the step-by-step flow</p>
+
+<div class="phones">
+
+  <!-- Option A: Full-screen hero -->
+  <div class="phone-wrap">
+    <div class="phone option" data-choice="a" onclick="toggleSelect(this)">
+      <div class="phone-inner">
+        <div class="hero-full">
+          <div class="icon-circle">🎯</div>
+          <h3>What's your goal?</h3>
+          <p>We'll build a personalized plan around what you want to achieve.</p>
+          <div class="btn">Lose Weight</div>
+          <div class="dots">
+            <div class="dot done"></div>
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-label">A — Full-screen gradient</div>
+  </div>
+
+  <!-- Option B: Card + hero split -->
+  <div class="phone-wrap">
+    <div class="phone option" data-choice="b" onclick="toggleSelect(this)">
+      <div class="phone-inner">
+        <div class="card-sheet">
+          <div class="top">🎯</div>
+          <div class="bottom">
+            <div class="progress">
+              <div class="seg done"></div>
+              <div class="seg done"></div>
+              <div class="seg"></div>
+              <div class="seg"></div>
+            </div>
+            <h3>What's your goal?</h3>
+            <p>We'll build a personalized calorie and macro plan around what you want to achieve.</p>
+            <div class="btn">Continue →</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-label">B — Hero + bottom card</div>
+  </div>
+
+  <!-- Option C: Minimal white -->
+  <div class="phone-wrap">
+    <div class="phone option" data-choice="c" onclick="toggleSelect(this)">
+      <div class="phone-inner">
+        <div class="minimal">
+          <div class="step-label">Step 2 of 4</div>
+          <div class="progress">
+            <div class="seg done"></div>
+            <div class="seg done"></div>
+            <div class="seg"></div>
+            <div class="seg"></div>
+          </div>
+          <div class="icon-box">🎯</div>
+          <h3>What's your goal?</h3>
+          <p>We'll build a personalized calorie and macro plan around what you want to achieve.</p>
+          <div class="btn">Continue</div>
+          <div class="skip">Skip for now</div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-label">C — Clean white</div>
+  </div>
+
+</div>

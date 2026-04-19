@@ -12,6 +12,7 @@ export interface OnboardingData {
   age?: number;
   height_cm?: number;
   weight_kg?: number;
+  unit?: 'imperial' | 'metric';   // unit preference from athlete-stats
   activityLevel?: ActivityLevel;
   goalType?: GoalType;
   weeklyGoalKg?: number;

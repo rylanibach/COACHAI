@@ -14,7 +14,7 @@ import { useOnboarding, ProgressDots } from './_layout';
 
 export default function CoachDiscoverScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, patchUser } = useAuth();
   const { data } = useOnboarding();
 
   const inviteCode = user?.id ? generateInviteCode(user.id) : '';
@@ -67,6 +67,7 @@ export default function CoachDiscoverScreen() {
         );
       }
 
+      patchUser({ onboardingComplete: true });
       router.replace('/(tabs)');
     } catch (err) {
       console.error('Coach discover save error:', err);

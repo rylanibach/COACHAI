@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/hooks/useAuth';
 import { makeConversationId } from '@/src/hooks/useMessages';
+import { useNutrition } from '@/src/hooks/useNutrition';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -14,6 +15,10 @@ const TODAY = new Date().toLocaleDateString('en-US', {
   day: 'numeric',
 });
 
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export default function AthleteHomeScreen() {
   const { user } = useAuth();
   const router = useRouter();
@@ -21,6 +26,11 @@ export default function AthleteHomeScreen() {
 
   const firstName = user?.displayName?.split(' ')[0] || 'Athlete';
   const hasCoach = Boolean(user?.coachId);
+  const calorieGoal = user?.calorieGoal ?? 2000;
+
+  const { logs: nutritionLogs } = useNutrition(user?.id ?? '', todayStr());
+  const todayCalories = nutritionLogs.reduce((sum, l) => sum + (l.totalCalories ?? 0), 0);
+  const todayWater = nutritionLogs.reduce((sum, l) => sum + (l.waterGlasses ?? 0), 0);
 
   function handleLogWorkout() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -60,6 +70,25 @@ export default function AthleteHomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* CTA banner if no goal set */}
+        {!user?.calorieGoal && (
+          <TouchableOpacity
+            style={styles.ctaBanner}
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            onPress={() => router.push('/(tabs)/settings/goal-setup' as any)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.ctaBannerLeft}>
+              <Ionicons name="trophy-outline" size={22} color="#fff" />
+              <View>
+                <Text style={styles.ctaBannerTitle}>Set Up Your Calorie Goal</Text>
+                <Text style={styles.ctaBannerSub}>Personalized targets based on your stats</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
+          </TouchableOpacity>
+        )}
+
         {/* Today's Summary */}
         <Text style={styles.sectionTitle}>Today's Summary</Text>
         <View style={[styles.summaryCard, SHADOWS.md]}>
@@ -67,7 +96,7 @@ export default function AthleteHomeScreen() {
             icon="flame"
             iconColor={COLORS.secondary}
             label="Calories"
-            value="0 / 2,000 kcal"
+            value={`${todayCalories} / ${calorieGoal.toLocaleString()} kcal`}
           />
           <View style={styles.divider} />
           <SummaryRow
@@ -82,8 +111,8 @@ export default function AthleteHomeScreen() {
             icon="water"
             iconColor="#0EA5E9"
             label="Water"
-            value="0 / 8 glasses"
-            valueColor={COLORS.textLight}
+            value={`${todayWater} / 8 glasses`}
+            valueColor={todayWater === 0 ? COLORS.textLight : undefined}
           />
         </View>
 
@@ -251,6 +280,20 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     marginTop: 4,
   },
+
+  ctaBanner: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+    gap: 12,
+  },
+  ctaBannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  ctaBannerTitle: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  ctaBannerSub: { fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
 
   /* Summary card */
   summaryCard: {

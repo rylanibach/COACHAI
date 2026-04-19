@@ -18,37 +18,53 @@ const GOAL_EMOJIS: Record<GoalType, string> = {
   gain_muscle:  '💪',
 };
 
-const PACES = [0.25, 0.5, 0.75, 1.0];
+interface PaceOption { label: string; kg: number; }
+
+const PACES_IMPERIAL: PaceOption[] = [
+  { label: '0.5 lbs', kg: 0.5 / 2.20462 },
+  { label: '1 lb',    kg: 1.0 / 2.20462 },
+  { label: '1.5 lbs', kg: 1.5 / 2.20462 },
+  { label: '2 lbs',   kg: 2.0 / 2.20462 },
+];
+
+const PACES_METRIC: PaceOption[] = [
+  { label: '0.25 kg', kg: 0.25 },
+  { label: '0.5 kg',  kg: 0.5  },
+  { label: '0.75 kg', kg: 0.75 },
+  { label: '1 kg',    kg: 1.0  },
+];
 
 export default function AthleteGoalScreen() {
   const router = useRouter();
-  const { setData } = useOnboarding();
+  const { data, setData } = useOnboarding();
+  const isImperial = data.unit !== 'metric';
+  const paceOptions = isImperial ? PACES_IMPERIAL : PACES_METRIC;
 
   const [goalType, setGoalType] = useState<GoalType | undefined>(undefined);
-  const [pace, setPace] = useState<number | undefined>(undefined);
-  const [targetWeightLbs, setTargetWeightLbs] = useState('');
+  const [paceKg, setPaceKg] = useState<number | undefined>(undefined);
+  const [targetWeightStr, setTargetWeightStr] = useState('');
 
   const needsPace = goalType === 'lose_weight' || goalType === 'gain_muscle';
-  const canContinue = !!goalType && (!needsPace || pace !== undefined);
+  const canContinue = !!goalType && (!needsPace || paceKg !== undefined);
 
   function selectGoal(type: GoalType) {
     setGoalType(type);
-    setPace(undefined);
-    setTargetWeightLbs('');
+    setPaceKg(undefined);
+    setTargetWeightStr('');
   }
 
   function handleContinue() {
     if (!goalType) return;
 
     let weeklyGoalKg = 0;
-    if (goalType === 'lose_weight' && pace) weeklyGoalKg = -pace;
-    if (goalType === 'gain_muscle' && pace) weeklyGoalKg = pace;
+    if (goalType === 'lose_weight' && paceKg) weeklyGoalKg = -paceKg;
+    if (goalType === 'gain_muscle' && paceKg) weeklyGoalKg = paceKg;
 
-    const targetLbs = parseFloat(targetWeightLbs);
-    const targetWeight_kg =
-      goalType === 'lose_weight' && !isNaN(targetLbs) && targetLbs > 0
-        ? targetLbs / 2.20462
-        : undefined;
+    const targetVal = parseFloat(targetWeightStr);
+    let targetWeight_kg: number | undefined;
+    if (goalType === 'lose_weight' && !isNaN(targetVal) && targetVal > 0) {
+      targetWeight_kg = isImperial ? targetVal / 2.20462 : targetVal;
+    }
 
     setData({ goalType, weeklyGoalKg, targetWeight_kg });
     router.push('/(onboarding)/athlete-results' as any);
@@ -94,15 +110,15 @@ export default function AthleteGoalScreen() {
             <>
               <Text style={styles.sectionLabel}>Weekly pace</Text>
               <View style={styles.paceRow}>
-                {PACES.map((p) => (
+                {paceOptions.map((p) => (
                   <TouchableOpacity
-                    key={p}
-                    style={[styles.paceBtn, pace === p && styles.paceBtnActive]}
-                    onPress={() => setPace(p)}
+                    key={p.label}
+                    style={[styles.paceBtn, paceKg === p.kg && styles.paceBtnActive]}
+                    onPress={() => setPaceKg(p.kg)}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.paceBtnText, pace === p && styles.paceBtnTextActive]}>
-                      {p} kg
+                    <Text style={[styles.paceBtnText, paceKg === p.kg && styles.paceBtnTextActive]}>
+                      {p.label}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -117,13 +133,13 @@ export default function AthleteGoalScreen() {
               <View style={styles.inputRow}>
                 <TextInput
                   style={[styles.input, { flex: 1 }]}
-                  value={targetWeightLbs}
-                  onChangeText={setTargetWeightLbs}
-                  placeholder="e.g. 145"
+                  value={targetWeightStr}
+                  onChangeText={setTargetWeightStr}
+                  placeholder={isImperial ? 'e.g. 145' : 'e.g. 65'}
                   placeholderTextColor="rgba(255,255,255,0.4)"
                   keyboardType="decimal-pad"
                 />
-                <Text style={styles.unit}>lbs</Text>
+                <Text style={styles.unit}>{isImperial ? 'lbs' : 'kg'}</Text>
               </View>
             </>
           )}

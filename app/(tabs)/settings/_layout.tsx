@@ -21,6 +21,8 @@ export default function SettingsLayout() {
       <Stack.Screen name="contact-support" options={{ title: 'Contact Support', headerBackTitle: 'Settings' }} />
       <Stack.Screen name="terms" options={{ title: 'Terms of Service', headerBackTitle: 'Settings' }} />
       <Stack.Screen name="privacy" options={{ title: 'Privacy Policy', headerBackTitle: 'Settings' }} />
+      <Stack.Screen name="goal-setup" options={{ title: 'Goal Setup', headerBackTitle: 'Settings' }} />
+      <Stack.Screen name="my-goal" options={{ title: 'My Goal', headerBackTitle: 'Settings' }} />
     </Stack>
   );
 }

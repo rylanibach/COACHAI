@@ -2,11 +2,11 @@
 import { useEffect } from 'react';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { ActivityIndicator, View, Text, StyleSheet } from 'react-native';
-import { useAuth } from '@/src/hooks/useAuth';
+import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { usePushNotifications } from '@/src/hooks/usePushNotifications';
 import { COLORS } from '@/src/utils/constants';
 
-export default function RootLayout() {
+function RootLayoutInner() {
   const { user, loading } = useAuth();
   const segments = useSegments() as string[];
   const router = useRouter();
@@ -38,6 +38,14 @@ export default function RootLayout() {
   }
 
   return <Slot />;
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootLayoutInner />
+    </AuthProvider>
+  );
 }
 
 const styles = StyleSheet.create({

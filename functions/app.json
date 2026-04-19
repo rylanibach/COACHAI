@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "deb140f4-823b-437d-9c0d-21adef40eff0"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.rylanibach.coachai",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
+}
