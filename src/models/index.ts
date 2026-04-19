@@ -24,7 +24,38 @@ export interface User {
   inviteCode?: string;    // the code they used to join
   height?: number;        // cm
   weight?: number;        // kg
-  fitnessGoals?: string;
+  fitnessGoals?: string[];
+  // Push notifications
+  pushToken?: string;     // Expo push token (ExponentPushToken[...])
+  notificationPrefs?: {
+    new_message?: boolean;
+    appointment?: boolean;
+    request?: boolean;
+    workout_remind?: boolean;
+    nutrition?: boolean;
+    weekly_summary?: boolean;
+    marketing?: boolean;
+  };
+  // Goal program fields (athlete)
+  sex?: 'male' | 'female';
+  age?: number;
+  activityLevel?: 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
+  goalType?: 'lose_weight' | 'maintain' | 'gain_muscle';
+  weeklyGoalKg?: number;   // negative for loss, positive for gain, 0 for maintain
+  targetWeight?: number;   // kg
+  calorieGoal?: number;    // kcal/day
+  proteinGoal?: number;    // grams/day
+  carbsGoal?: number;      // grams/day
+  fatGoal?: number;        // grams/day
+  onboardingComplete?: boolean; // undefined/false = not yet complete
+  createdAt: Date;
+}
+
+export interface WeightLog {
+  id: string;
+  athleteId: string;
+  date: Date;
+  weight: number;  // always stored in kg
   createdAt: Date;
 }
 
