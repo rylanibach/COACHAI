@@ -25,7 +25,8 @@ export default function CoachProfileScreen() {
   }
 
   function handleContinue() {
-    const hourlyRate = hourlyRateStr ? parseFloat(hourlyRateStr) : undefined;
+    const parsed = parseFloat(hourlyRateStr);
+    const hourlyRate = hourlyRateStr && !isNaN(parsed) ? parsed : undefined;
     setData({ bio: bio.trim(), specialties, hourlyRate });
     router.push('/(onboarding)/coach-discover' as any);
   }
