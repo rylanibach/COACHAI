@@ -1,5 +1,4 @@
 export type ClientStatus = 'active' | 'paused' | 'completed' | 'archived';
-export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
 export type SessionMood = 'positive' | 'neutral' | 'challenging' | null;
 export type CoachingFramework = 'grow' | 'wheel-of-life' | 'smart-goals' | 'values-clarification';
 export type ContentType = 'homework' | 'action-plan' | 'worksheet';
@@ -36,6 +35,9 @@ export interface User {
     weekly_summary?: boolean;
     marketing?: boolean;
   };
+  // Stripe Connect (coach)
+  stripeAccountId?: string;            // Stripe Connect account ID
+  stripeOnboardingComplete?: boolean;  // true after bank onboarding completes
   // Goal program fields (athlete)
   sex?: 'male' | 'female';
   age?: number;
@@ -90,12 +92,25 @@ export interface Session {
 
 export interface Invoice {
   id: string;
-  clientId: string;
-  amount: number;
+  coachId: string;
+  clientId: string;                   // athlete's user ID
+  coachName: string;                  // denormalized for display
+  clientName: string;                 // denormalized for display
+  amount: number;                     // in cents (e.g. 30000 = $300)
   description: string;
-  status: InvoiceStatus;
-  dueDate: Date;
-  pdfURL: string | null;
+  status: 'sent' | 'paid' | 'overdue';
+  stripePaymentIntentId?: string;     // set when client initiates payment
+  paidAt?: Date;
+  dueDate?: Date;
+  createdAt: Date;
+}
+
+export interface Payout {
+  id: string;
+  coachId: string;
+  amount: number;           // in cents
+  stripePayoutId: string;
+  status: 'pending' | 'paid' | 'failed';
   createdAt: Date;
 }
 
@@ -227,15 +242,3 @@ export interface Meal {
   time: string;     // HH:MM
 }
 
-export interface Payment {
-  id: string;
-  athleteId: string;
-  coachId: string;
-  amount: number;         // total in cents
-  platformFee: number;    // our cut in cents (e.g. 15%)
-  coachPayout: number;    // coach gets in cents
-  status: 'pending' | 'completed' | 'refunded';
-  description: string;
-  stripePaymentIntentId?: string;
-  createdAt: Date;
-}
