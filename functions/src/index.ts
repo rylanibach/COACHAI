@@ -2,6 +2,12 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { Expo, ExpoPushMessage } from 'expo-server-sdk';
+import Stripe from 'stripe';
+import { onCall, HttpsError, onRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
+
+const stripeSecretKey = defineSecret('STRIPE_SECRET_KEY');
+const stripeWebhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET');
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
@@ -42,6 +48,13 @@ async function sendExpoPush(
     // Never throw — a failed push should not break the triggering write
     console.error('sendExpoPush failed:', err);
   }
+}
+
+// ─── Stripe helper ────────────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function getStripe(): any {
+  return new Stripe(stripeSecretKey.value(), { apiVersion: '2026-03-25.dahlia' });
 }
 
 // ─── Trigger 1: New message ───────────────────────────────────────────────────
@@ -172,6 +185,242 @@ export const onNewAppointment = onDocumentCreated(
       '📅 New Appointment',
       bodyText,
       { type: 'appointment' },
+    );
+  },
+);
+
+// ─── Function 1: createPaymentIntent ─────────────────────────────────────────
+
+export const createPaymentIntent = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Must be signed in');
+
+    const { invoiceId } = request.data as { invoiceId: string };
+    if (!invoiceId) throw new HttpsError('invalid-argument', 'invoiceId required');
+
+    const invoiceSnap = await db.doc(`invoices/${invoiceId}`).get();
+    if (!invoiceSnap.exists) throw new HttpsError('not-found', 'Invoice not found');
+    const invoice = invoiceSnap.data() as {
+      clientId: string;
+      coachId: string;
+      amount: number;
+      status: string;
+    };
+
+    if (invoice.status !== 'sent') {
+      throw new HttpsError('failed-precondition', 'Invoice is not in sent status');
+    }
+    if (invoice.clientId !== request.auth.uid) {
+      throw new HttpsError('permission-denied', 'Only the invoice recipient can pay');
+    }
+
+    const coachSnap = await db.doc(`users/${invoice.coachId}`).get();
+    if (!coachSnap.exists) throw new HttpsError('not-found', 'Coach not found');
+    const coach = coachSnap.data() as {
+      stripeAccountId?: string;
+      stripeOnboardingComplete?: boolean;
+    };
+
+    if (!coach.stripeAccountId || !coach.stripeOnboardingComplete) {
+      throw new HttpsError('failed-precondition', 'Coach has not completed Stripe onboarding');
+    }
+
+    const stripe = getStripe();
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: invoice.amount,
+      currency: 'usd',
+      application_fee_amount: Math.round(invoice.amount * 0.05),
+      transfer_data: { destination: coach.stripeAccountId },
+    });
+
+    await db.doc(`invoices/${invoiceId}`).update({
+      stripePaymentIntentId: paymentIntent.id,
+    });
+
+    return { clientSecret: paymentIntent.client_secret };
+  },
+);
+
+// ─── Function 2: createConnectOnboarding ─────────────────────────────────────
+
+export const createConnectOnboarding = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Must be signed in');
+
+    const coachId = request.auth.uid;
+    const coachSnap = await db.doc(`users/${coachId}`).get();
+    if (!coachSnap.exists) throw new HttpsError('not-found', 'User not found');
+    const coachData = coachSnap.data() as { stripeAccountId?: string; email?: string };
+
+    const stripe = getStripe();
+    let accountId = coachData.stripeAccountId;
+
+    if (!accountId) {
+      const account = await stripe.accounts.create({
+        type: 'express',
+        email: coachData.email,
+        capabilities: {
+          card_payments: { requested: true },
+          transfers: { requested: true },
+        },
+      });
+      accountId = account.id;
+      await db.doc(`users/${coachId}`).update({ stripeAccountId: accountId });
+    }
+
+    const accountLink = await stripe.accountLinks.create({
+      account: accountId,
+      refresh_url: 'https://yourapp.com/stripe-refresh',
+      return_url: 'https://yourapp.com/stripe-return',
+      type: 'account_onboarding',
+    });
+
+    return { url: accountLink.url };
+  },
+);
+
+// ─── Function 3: createPayout ─────────────────────────────────────────────────
+
+export const createPayout = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Must be signed in');
+
+    const { amount } = request.data as { amount: number };
+    if (!amount || amount <= 0) throw new HttpsError('invalid-argument', 'amount must be positive cents');
+
+    const coachId = request.auth.uid;
+    const coachSnap = await db.doc(`users/${coachId}`).get();
+    if (!coachSnap.exists) throw new HttpsError('not-found', 'User not found');
+    const coach = coachSnap.data() as {
+      stripeAccountId?: string;
+      stripeOnboardingComplete?: boolean;
+    };
+
+    if (!coach.stripeAccountId || !coach.stripeOnboardingComplete) {
+      throw new HttpsError('failed-precondition', 'Stripe onboarding not complete');
+    }
+
+    const stripe = getStripe();
+    const payout = await stripe.payouts.create(
+      { amount, currency: 'usd' },
+      { stripeAccount: coach.stripeAccountId },
+    );
+
+    const payoutRef = await db.collection('payouts').add({
+      coachId,
+      amount,
+      stripePayoutId: payout.id,
+      status: 'pending',
+      createdAt: new Date(),
+    });
+
+    return { payoutId: payoutRef.id };
+  },
+);
+
+// ─── Function 4: stripeWebhook ────────────────────────────────────────────────
+
+export const stripeWebhook = onRequest(
+  { secrets: [stripeSecretKey, stripeWebhookSecret] },
+  async (req, res) => {
+    const sig = req.headers['stripe-signature'] as string | undefined;
+    if (!sig) { res.status(400).send('Missing stripe-signature'); return; }
+
+    const stripe = getStripe();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let event: any;
+    try {
+      event = stripe.webhooks.constructEvent(
+        req.rawBody,
+        sig,
+        stripeWebhookSecret.value(),
+      );
+    } catch (err) {
+      console.error('Webhook signature verification failed:', err);
+      res.status(400).send('Webhook signature error');
+      return;
+    }
+
+    switch (event.type) {
+      case 'payment_intent.succeeded': {
+        const pi = event.data.object as { id: string };
+        const q = await db.collection('invoices')
+          .where('stripePaymentIntentId', '==', pi.id)
+          .limit(1)
+          .get();
+        if (!q.empty) {
+          await q.docs[0].ref.update({ status: 'paid', paidAt: new Date() });
+        }
+        break;
+      }
+      case 'account.updated': {
+        const acct = event.data.object as { id: string; charges_enabled?: boolean };
+        if (acct.charges_enabled) {
+          const q = await db.collection('users')
+            .where('stripeAccountId', '==', acct.id)
+            .limit(1)
+            .get();
+          if (!q.empty) {
+            await q.docs[0].ref.update({ stripeOnboardingComplete: true });
+          }
+        }
+        break;
+      }
+      case 'payout.paid': {
+        const p = event.data.object as { id: string };
+        const q = await db.collection('payouts')
+          .where('stripePayoutId', '==', p.id)
+          .limit(1)
+          .get();
+        if (!q.empty) {
+          await q.docs[0].ref.update({ status: 'paid' });
+        }
+        break;
+      }
+      default:
+        break;
+    }
+
+    res.json({ received: true });
+  },
+);
+
+// ─── Function 5: onNewInvoice ─────────────────────────────────────────────────
+
+export const onNewInvoice = onDocumentCreated(
+  'invoices/{invoiceId}',
+  async (event) => {
+    const data = event.data?.data();
+    if (!data) return;
+
+    const { clientId, coachName, amount, description } = data as {
+      clientId: string;
+      coachName: string;
+      amount: number;
+      description: string;
+    };
+
+    if (!clientId) return;
+
+    const athleteSnap = await db.doc(`users/${clientId}`).get();
+    if (!athleteSnap.exists) return;
+    const athlete = athleteSnap.data() as {
+      pushToken?: string;
+      notificationPrefs?: { payment?: boolean };
+    };
+
+    if (!athlete.pushToken) return;
+    if (athlete.notificationPrefs?.payment === false) return;
+
+    const dollarAmount = (amount / 100).toFixed(2);
+    await sendExpoPush(
+      athlete.pushToken,
+      '💳 New Invoice',
+      `${coachName} sent you an invoice for $${dollarAmount} — ${description}`,
+      { type: 'invoice', invoiceId: event.params.invoiceId },
     );
   },
 );
