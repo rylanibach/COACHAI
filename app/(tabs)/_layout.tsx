@@ -126,6 +126,16 @@ export default function TabLayout() {
 
       {/* ── SHARED ──────────────────────────────── */}
       <Tabs.Screen
+        name="payments"
+        options={{
+          title: 'Payments',
+          headerShown: false,
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'card' : 'card-outline'} size={focused ? 26 : 22} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="messages"
         options={{
           title: 'Messages',

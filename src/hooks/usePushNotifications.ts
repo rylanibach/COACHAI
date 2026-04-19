@@ -162,6 +162,10 @@ export function usePushNotifications(userId: string | undefined) {
             router.push('/(tabs)/calendar' as never);
           } else if (type === 'workout_remind') {
             router.push('/(tabs)/workout/log' as never);
+          } else if (type === 'invoice' && data.invoiceId) {
+            router.push(
+              `/(tabs)/payments/invoice/${data.invoiceId}` as never,
+            );
           }
         } catch (err) {
           console.warn('[usePushNotifications] Navigation error:', err);
