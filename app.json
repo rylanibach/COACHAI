@@ -40,7 +40,9 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#4F46E5"
         }
-      ]
+      ],
+      "@stripe/stripe-react-native",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
@@ -49,7 +51,8 @@
       "router": {},
       "eas": {
         "projectId": "d9b45395-b52e-4a5d-8c3c-d07bc54bdb49"
-      }
+      },
+      "stripePublishableKey": "pk_test_REPLACE_WITH_YOUR_STRIPE_PUBLISHABLE_KEY"
     },
     "owner": "rylanibach"
   }

@@ -4,6 +4,7 @@ import { Slot, useRouter, useSegments } from 'expo-router';
 import { ActivityIndicator, View, Text, StyleSheet } from 'react-native';
 import { AuthProvider, useAuth } from '@/src/hooks/useAuth';
 import { usePushNotifications } from '@/src/hooks/usePushNotifications';
+import { initializeStripe } from '@/src/services/stripe';
 import { COLORS } from '@/src/utils/constants';
 
 function RootLayoutInner() {
@@ -41,6 +42,8 @@ function RootLayoutInner() {
 }
 
 export default function RootLayout() {
+  initializeStripe();
+
   return (
     <AuthProvider>
       <RootLayoutInner />
