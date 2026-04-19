@@ -1,4 +1,5 @@
 import {
+  ActivityIndicator,
   Alert,
   Image,
   ScrollView,
@@ -8,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +19,7 @@ import { getDb } from '@/src/services/firebase';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import { useState } from 'react';
 import { generateInviteCode } from '@/src/utils/coachData';
+import { usePaymentFunctions } from '@/src/hooks/usePayments';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -34,6 +37,23 @@ export default function SettingsScreen() {
   const [discoverable, setDiscoverable] = useState(user?.isDiscoverable ?? false);
   const [togglingDiscovery, setTogglingDiscovery] = useState(false);
   const [showQR, setShowQR] = useState(false);
+
+  const { startConnectOnboarding } = usePaymentFunctions();
+  const [connectingStripe, setConnectingStripe] = useState(false);
+
+  async function handleConnectBank() {
+    if (connectingStripe) return;
+    setConnectingStripe(true);
+    try {
+      const { url } = await startConnectOnboarding();
+      await WebBrowser.openBrowserAsync(url);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Could not open onboarding. Try again.';
+      Alert.alert('Error', message);
+    } finally {
+      setConnectingStripe(false);
+    }
+  }
 
   async function handleSignOut() {
     Alert.alert('Sign out', 'Are you sure you want to sign out?', [
@@ -189,6 +209,40 @@ export default function SettingsScreen() {
                   <Text style={styles.qrCode}>{inviteCode}</Text>
                 </View>
               )}
+            </View>
+          </View>
+        )}
+
+        {/* ── COACH: Payments & Payouts ── */}
+        {isCoach && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Payments & Payouts</Text>
+            <View style={[styles.sectionCard, SHADOWS.sm]}>
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={handleConnectBank}
+                activeOpacity={0.6}
+                disabled={connectingStripe}
+              >
+                <View style={styles.menuItemLeft}>
+                  <Ionicons name="card-outline" size={20} color={COLORS.textSecondary} />
+                  <View>
+                    <Text style={styles.menuItemLabel}>
+                      {user?.stripeOnboardingComplete ? 'Stripe Connected ✓' : 'Connect Bank Account'}
+                    </Text>
+                    <Text style={styles.menuItemSub}>
+                      {user?.stripeOnboardingComplete
+                        ? 'Manage your connected Stripe account'
+                        : 'Required to receive payments from clients'}
+                    </Text>
+                  </View>
+                </View>
+                {connectingStripe ? (
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                ) : (
+                  <Ionicons name="chevron-forward" size={18} color={COLORS.textLight} />
+                )}
+              </TouchableOpacity>
             </View>
           </View>
         )}
