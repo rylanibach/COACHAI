@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { doc, updateDoc, setDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { getDb } from '@/src/services/firebase';
 import { useAuth } from '@/src/hooks/useAuth';
 import { generateInviteCode } from '@/src/utils/coachData';
@@ -47,13 +47,17 @@ export default function CoachDiscoverScreen() {
     try {
       const db = getDb();
 
-      await updateDoc(doc(db, 'users', user.id), {
-        bio: data.bio ?? '',
-        specialties: data.specialties ?? [],
-        hourlyRate: data.hourlyRate ?? null,
-        isDiscoverable,
-        onboardingComplete: true,
-      });
+      await setDoc(
+        doc(db, 'users', user.id),
+        {
+          bio: data.bio ?? '',
+          specialties: data.specialties ?? [],
+          hourlyRate: data.hourlyRate ?? null,
+          isDiscoverable,
+          onboardingComplete: true,
+        },
+        { merge: true },
+      );
 
       if (inviteCode) {
         await setDoc(
