@@ -27,6 +27,7 @@ export default function AthleteCoachScreen() {
   const [saving, setSaving] = useState(false);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     setCoach(null);
@@ -42,7 +43,7 @@ export default function AthleteCoachScreen() {
     debounceRef.current = setTimeout(async () => {
       try {
         const db = getDb();
-        const snap = await getDoc(doc(db, 'inviteCodes', code.toUpperCase()));
+        const snap = await getDoc(doc(db, 'inviteCodes', code));
         if (snap.exists()) {
           const { coachId, coachName } = snap.data();
           setCoach({ coachId, coachName: coachName || 'Your Coach' });
@@ -64,7 +65,8 @@ export default function AthleteCoachScreen() {
   }, [code]);
 
   async function finishOnboarding(coachId?: string) {
-    if (!user?.id) return;
+    if (!user?.id || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const db = getDb();
@@ -76,6 +78,7 @@ export default function AthleteCoachScreen() {
       console.error('Onboarding complete error:', err);
       Alert.alert('Error', 'Failed to finish setup. Please try again.');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
