@@ -17,7 +17,7 @@ describe('formatters', () => {
 
   describe('formatCurrency', () => {
     it('should format a number as USD currency', () => {
-      expect(formatCurrency(150)).toBe('$150.00');
+      expect(formatCurrency(15000)).toBe('$150.00');
     });
 
     it('should handle zero', () => {
