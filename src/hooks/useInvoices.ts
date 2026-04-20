@@ -22,12 +22,16 @@ function toDate(value: unknown): Date {
 function docToInvoice(id: string, data: Record<string, unknown>): Invoice {
   return {
     id,
+    coachId: (data.coachId as string) || '',
     clientId: (data.clientId as string) || '',
+    coachName: (data.coachName as string) || '',
+    clientName: (data.clientName as string) || '',
     amount: (data.amount as number) || 0,
     description: (data.description as string) || '',
-    status: (data.status as Invoice['status']) || 'draft',
-    dueDate: toDate(data.dueDate),
-    pdfURL: (data.pdfURL as string | null) || null,
+    status: (data.status as Invoice['status']) || 'sent',
+    stripePaymentIntentId: (data.stripePaymentIntentId as string) || undefined,
+    paidAt: data.paidAt ? toDate(data.paidAt) : undefined,
+    dueDate: data.dueDate ? toDate(data.dueDate) : undefined,
     createdAt: toDate(data.createdAt),
   };
 }

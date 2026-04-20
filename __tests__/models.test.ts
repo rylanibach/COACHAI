@@ -6,7 +6,6 @@ import type {
   Insight,
   GeneratedContent,
   ClientStatus,
-  InvoiceStatus,
   CoachingFramework,
 } from '../src/models';
 
@@ -62,15 +61,16 @@ describe('Models', () => {
   it('should define a valid Invoice type', () => {
     const invoice: Invoice = {
       id: '1',
+      coachId: 'coach1',
       clientId: 'c1',
-      amount: 150,
+      coachName: 'Jane Coach',
+      clientName: 'John Client',
+      amount: 15000,
       description: 'Coaching session - 1hr',
       status: 'sent',
-      dueDate: new Date(),
-      pdfURL: null,
       createdAt: new Date(),
     };
-    expect(invoice.amount).toBe(150);
+    expect(invoice.amount).toBe(15000);
   });
 
   it('should define a valid Insight type', () => {

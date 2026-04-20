@@ -5,7 +5,6 @@ import { formatDate, formatCurrency } from '@/src/utils/formatters';
 import type { Invoice } from '@/src/models';
 
 const STATUS_CONFIG: Record<Invoice['status'], { label: string; bg: string; text: string }> = {
-  draft: { label: 'Draft', bg: '#F1F5F9', text: COLORS.textSecondary },
   sent: { label: 'Sent', bg: '#EFF6FF', text: COLORS.secondary },
   paid: { label: 'Paid', bg: '#F0FDF4', text: COLORS.success },
   overdue: { label: 'Overdue', bg: '#FEF2F2', text: COLORS.error },
@@ -23,7 +22,9 @@ export function InvoiceCard({ invoice }: InvoiceCardProps) {
       <View style={styles.row}>
         <View style={styles.info}>
           <Text style={styles.description}>{invoice.description}</Text>
-          <Text style={styles.dueDate}>Due {formatDate(invoice.dueDate)}</Text>
+          {invoice.dueDate && (
+            <Text style={styles.dueDate}>Due {formatDate(invoice.dueDate)}</Text>
+          )}
         </View>
         <View style={styles.right}>
           <Text style={styles.amount}>{formatCurrency(invoice.amount)}</Text>
