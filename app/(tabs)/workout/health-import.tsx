@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -92,8 +92,9 @@ export default function HealthImportScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleImport(workout: HealthWorkout) {
+  const handleImport = useCallback(async (workout: HealthWorkout) => {
     if (!user?.id) return;
+    if (saving !== null) return;
     setSaving(workout.id);
     try {
       const sourceLabel = workout.source === 'healthkit' ? 'Apple Health' : 'Google Health';
@@ -115,9 +116,9 @@ export default function HealthImportScreen() {
     } finally {
       setSaving(null);
     }
-  }
+  }, [user, saving, logWorkout, router]);
 
-  function renderWorkout({ item }: { item: HealthWorkout }) {
+  const renderWorkout = useCallback(({ item }: { item: HealthWorkout }) => {
     const isSaving = saving === item.id;
     return (
       <TouchableOpacity
@@ -144,7 +145,7 @@ export default function HealthImportScreen() {
         }
       </TouchableOpacity>
     );
-  }
+  }, [saving, handleImport]);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
