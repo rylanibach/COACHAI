@@ -93,4 +93,17 @@ describe('useFoodSearch', () => {
     );
     expect(result.current.results).toEqual([]);
   });
+
+  it('does not update state after unmount during in-flight request', async () => {
+    let resolveSearch!: (v: typeof MOCK_FOOD[]) => void;
+    mockSearchFoods.mockReturnValue(
+      new Promise<typeof MOCK_FOOD[]>((res) => { resolveSearch = res; })
+    );
+    const { result, unmount } = renderHook(() => useFoodSearch());
+    act(() => { result.current.setQuery('chicken'); });
+    act(() => { jest.advanceTimersByTime(300); });
+    unmount();
+    // Resolve after unmount — should not throw
+    await act(async () => { resolveSearch([]); });
+  });
 });

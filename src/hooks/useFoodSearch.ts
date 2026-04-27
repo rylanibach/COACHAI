@@ -28,21 +28,27 @@ export function useFoodSearch(): UseFoodSearchResult {
     }
 
     setLoading(true);
+    let cancelled = false;
 
     timerRef.current = setTimeout(async () => {
       try {
         const items = await searchFoods(query);
-        setResults(items);
-        setError(null);
+        if (!cancelled) {
+          setResults(items);
+          setError(null);
+        }
       } catch {
-        setError('Search unavailable. You can still add manually.');
-        setResults([]);
+        if (!cancelled) {
+          setError('Search unavailable. You can still add manually.');
+          setResults([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }, 300);
 
     return () => {
+      cancelled = true;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [query]);
