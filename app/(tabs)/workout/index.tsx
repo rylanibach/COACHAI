@@ -14,6 +14,7 @@ import { useAuth } from '@/src/hooks/useAuth';
 import { useWorkouts } from '@/src/hooks/useWorkouts';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { WorkoutLog } from '@/src/models';
+import { useHealthData } from '@/src/hooks/useHealthData';
 
 function formatDate(date: Date): string {
   const now = new Date();
@@ -36,6 +37,8 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { workouts, loading, deleteWorkout } = useWorkouts(user?.id ?? '');
+  const { permissionStatus, todaySteps, todayActiveCalories } = useHealthData();
+  const showHealthBanner = permissionStatus === 'granted' && (todaySteps > 0 || todayActiveCalories > 0);
 
   if (loading) {
     return (
@@ -59,11 +62,27 @@ export default function WorkoutScreen() {
         <TouchableOpacity
           style={styles.headerButton}
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          onPress={() => router.push('/(tabs)/workout/log' as any)}
+          onPress={() => router.push('/(tabs)/workout/add' as any)}
         >
           <Ionicons name="add" size={22} color="#fff" />
         </TouchableOpacity>
       </View>
+
+      {showHealthBanner && (
+        <View style={styles.healthBanner}>
+          <View style={styles.healthStat}>
+            <Ionicons name="footsteps" size={16} color={COLORS.primary} />
+            <Text style={styles.healthStatValue}>{todaySteps.toLocaleString()}</Text>
+            <Text style={styles.healthStatLabel}>steps</Text>
+          </View>
+          <View style={styles.healthDivider} />
+          <View style={styles.healthStat}>
+            <Ionicons name="flame" size={16} color="#EF4444" />
+            <Text style={styles.healthStatValue}>{todayActiveCalories.toLocaleString()}</Text>
+            <Text style={styles.healthStatLabel}>cal burned</Text>
+          </View>
+        </View>
+      )}
 
       <FlatList
         data={workouts}
@@ -74,11 +93,16 @@ export default function WorkoutScreen() {
         }
         renderItem={({ item }) => {
           const vol = totalVolume(item);
+          const isHealthImport = !!item.healthSource;
           return (
             <View style={[styles.card, SHADOWS.sm]}>
               <View style={styles.cardHeader}>
                 <View style={styles.cardIconCircle}>
-                  <Ionicons name="barbell" size={20} color={COLORS.primary} />
+                  <Ionicons
+                    name={isHealthImport ? 'heart' : 'barbell'}
+                    size={20}
+                    color={isHealthImport ? '#EF4444' : COLORS.primary}
+                  />
                 </View>
                 <View style={styles.cardTitleGroup}>
                   <Text style={styles.cardTitle}>{item.title}</Text>
@@ -89,10 +113,21 @@ export default function WorkoutScreen() {
                 </View>
               </View>
 
-              <View style={styles.cardStats}>
-                <StatChip icon="list" label={`${item.exercises.length} exercises`} />
-                {vol > 0 && <StatChip icon="trending-up" label={`${vol.toLocaleString()} kg vol`} />}
-              </View>
+              {isHealthImport ? (
+                <View style={styles.cardStats}>
+                  {item.caloriesBurned != null && (
+                    <StatChip icon="flame" label={`${item.caloriesBurned} cal`} />
+                  )}
+                  {item.avgHeartRate != null && (
+                    <StatChip icon="heart-outline" label={`${item.avgHeartRate} bpm`} />
+                  )}
+                </View>
+              ) : (
+                <View style={styles.cardStats}>
+                  <StatChip icon="list" label={`${item.exercises.length} exercises`} />
+                  {vol > 0 && <StatChip icon="trending-up" label={`${vol.toLocaleString()} kg vol`} />}
+                </View>
+              )}
 
               {item.notes ? (
                 <Text style={styles.cardNotes} numberOfLines={2}>{item.notes}</Text>
@@ -112,7 +147,7 @@ export default function WorkoutScreen() {
             <TouchableOpacity
               style={styles.emptyButton}
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              onPress={() => router.push('/(tabs)/workout/log' as any)}
+              onPress={() => router.push('/(tabs)/workout/add' as any)}
             >
               <Ionicons name="add-circle" size={18} color="#fff" />
               <Text style={styles.emptyButtonText}>Log First Workout</Text>
@@ -228,4 +263,37 @@ const styles = StyleSheet.create({
     ...SHADOWS.md,
   },
   emptyButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  healthBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surface,
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    ...SHADOWS.sm,
+  },
+  healthStat: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  healthDivider: {
+    width: 1,
+    height: 20,
+    backgroundColor: COLORS.border,
+  },
+  healthStatValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  healthStatLabel: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
 });
