@@ -40,16 +40,16 @@ export function getRecentWorkoutSessions(days: number): Promise<HealthWorkout[]>
       ascending: false,
       limit: 50,
     };
-    AppleHealthKit.getWorkoutSamples(options, (error, results) => {
+    AppleHealthKit.getAnchoredWorkouts(options, (error, results) => {
       if (error) {
-        reject(new Error(String(error)));
+        reject(new Error(String(error?.message ?? String(error))));
         return;
       }
-      const workouts: HealthWorkout[] = (results ?? []).map((r) => ({
-        id: r.id ?? r.startDate,
+      const workouts: HealthWorkout[] = (results?.data ?? []).map((r) => ({
+        id: r.id ?? r.start,
         type: r.activityName ?? 'Workout',
-        startDate: new Date(r.startDate),
-        endDate: new Date(r.endDate),
+        startDate: new Date(r.start),
+        endDate: new Date(r.end),
         durationMinutes: Math.round(r.duration / 60),
         caloriesBurned: r.calories ? Math.round(r.calories) : undefined,
         source: 'healthkit' as const,
