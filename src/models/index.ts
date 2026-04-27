@@ -210,6 +210,7 @@ export interface WorkoutLog {
   healthSource?: 'healthkit' | 'healthconnect';
   caloriesBurned?: number;
   avgHeartRate?: number;
+  programDayRef?: string;  // e.g. "w3d1" — set when logged from a program session
 }
 
 export interface Exercise {
@@ -234,6 +235,49 @@ export interface HealthWorkout {
   avgHeartRate?: number;
   steps?: number;          // populated for step-based activities only
   source: 'healthkit' | 'healthconnect';
+}
+
+// ─── Workout Programs ─────────────────────────────────────────────────────────
+
+export interface ProgramExercise {
+  name: string;
+  sets: number;
+  reps: number;
+  weightKg: number;
+}
+
+export interface ProgramDay {
+  dayNumber: number;   // 1-based within the week (1 = Mon, 2 = Tue, etc.)
+  label: string;       // e.g. "Push Day", "Leg Day", "Full Body A"
+  exercises: ProgramExercise[];
+}
+
+export interface ProgramWeek {
+  weekNumber: number;  // 1-based
+  days: ProgramDay[];
+}
+
+export interface Program {
+  id: string;
+  coachId: string;
+  name: string;        // e.g. "8-Week Beginner Strength"
+  durationWeeks: number;
+  weeks: ProgramWeek[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type AssignmentStatus = 'active' | 'completed' | 'cancelled';
+
+export interface ProgramAssignment {
+  id: string;
+  programId: string;
+  coachId: string;
+  clientId: string;        // athlete's user ID
+  startDate: Date;
+  status: AssignmentStatus;
+  completedDays: string[]; // day keys e.g. ["w1d1", "w1d2", "w2d1"]
+  createdAt: Date;
 }
 
 export interface NutritionLog {
