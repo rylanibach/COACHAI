@@ -48,7 +48,15 @@
           "enableGooglePay": true
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "react-native-health",
+        {
+          "NSHealthShareUsageDescription": "CoachAI reads your workout data to import sessions into your training log.",
+          "NSHealthUpdateUsageDescription": "CoachAI does not write to Apple Health."
+        }
+      ],
+      "react-native-health-connect"
     ],
     "experiments": {
       "typedRoutes": true
