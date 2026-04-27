@@ -13,6 +13,7 @@ export default function NutritionLayout() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="log" options={{ title: 'Log Meal', headerBackTitle: 'Nutrition' }} />
+      <Stack.Screen name="food-search" options={{ headerShown: false }} />
     </Stack>
   );
 }
