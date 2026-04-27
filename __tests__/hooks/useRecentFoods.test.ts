@@ -26,7 +26,7 @@ describe('useRecentFoods', () => {
     const { result } = renderHook(() => useRecentFoods('athlete-1'));
     expect(result.current).toHaveLength(2);
     expect(result.current[0].name).toBe('Chicken Breast');
-    expect(result.current[0].source).toBe('usda');
+    expect(result.current[0].source).toBe('recent');
     expect(result.current[0].per100g.calories).toBe(280);
     expect(result.current[1].name).toBe('Brown Rice');
   });

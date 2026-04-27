@@ -27,7 +27,7 @@ export function useRecentFoods(athleteId: string): FoodItem[] {
         recent.push({
           id: `recent-${key.replace(/\s+/g, '-').slice(0, 40)}`,
           name: meal.name,
-          source: 'usda', // source is irrelevant for recent foods
+          source: 'recent',
           servingSize: 100,
           servingLabel: '1 serving',
           // Store absolute values as per100g so that choosing 100g

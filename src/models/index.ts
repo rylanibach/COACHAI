@@ -246,7 +246,7 @@ export interface FoodItem {
   id: string;            // "usda-{fdcId}" or "off-{slug}" or "recent-{name}"
   name: string;          // e.g. "Chicken Breast, cooked"
   brand?: string;        // e.g. "Tyson" — packaged foods only
-  source: 'usda' | 'off';
+  source: 'usda' | 'off' | 'recent';
   servingSize: number;   // default serving in grams (e.g. 174)
   servingLabel: string;  // human label e.g. "174g" or "1 breast"
   per100g: {
