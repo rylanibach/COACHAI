@@ -63,8 +63,7 @@ export default function NutritionScreen() {
         </View>
         <TouchableOpacity
           style={styles.headerButton}
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          onPress={() => router.push('/(tabs)/nutrition/log' as any)}
+          onPress={() => router.push('/(tabs)/nutrition/food-search')}
         >
           <Ionicons name="add" size={22} color="#fff" />
         </TouchableOpacity>
@@ -120,8 +119,7 @@ export default function NutritionScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Today's Meals</Text>
           <TouchableOpacity
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            onPress={() => router.push('/(tabs)/nutrition/log' as any)}
+            onPress={() => router.push('/(tabs)/nutrition/food-search')}
           >
             <Text style={styles.sectionAction}>+ Add Meal</Text>
           </TouchableOpacity>

@@ -18,6 +18,10 @@
 - [ ] Upgrade Firebase project to Blaze plan (required for Cloud Functions)
 - [ ] Deploy notification Cloud Functions: `firebase deploy --only functions`
 
+## Food Database
+
+- [ ] Replace `usdaApiKey: "DEMO_KEY"` in `app.json` with a real key from https://fdc.nal.usda.gov/api-guide.html — the demo key is rate-limited to 30 requests/hour/IP
+
 ## General
 
 - [ ] Test end-to-end on a **physical device** (PaymentSheet + push notifications don't work on simulator)
