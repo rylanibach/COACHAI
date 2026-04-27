@@ -41,7 +41,13 @@
           "color": "#4F46E5"
         }
       ],
-      "@stripe/stripe-react-native",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.coachai.app",
+          "enableGooglePay": true
+        }
+      ],
       "expo-web-browser"
     ],
     "experiments": {
@@ -52,7 +58,8 @@
       "eas": {
         "projectId": "d9b45395-b52e-4a5d-8c3c-d07bc54bdb49"
       },
-      "stripePublishableKey": "pk_test_REPLACE_WITH_YOUR_STRIPE_PUBLISHABLE_KEY"
+      "stripePublishableKey": "pk_test_REPLACE_WITH_YOUR_STRIPE_PUBLISHABLE_KEY",
+      "usdaApiKey": "DEMO_KEY"
     },
     "owner": "rylanibach"
   }
