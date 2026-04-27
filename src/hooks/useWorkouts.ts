@@ -64,6 +64,9 @@ export function useWorkouts(athleteId: string) {
     notes: string;
     durationMinutes: number;
     date: Date;
+    healthSource?: 'healthkit' | 'healthconnect';
+    caloriesBurned?: number;
+    avgHeartRate?: number;
   }) => {
     const db = getDb();
     await addDoc(collection(db, 'workouts'), {

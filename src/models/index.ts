@@ -206,6 +206,10 @@ export interface WorkoutLog {
   notes: string;
   durationMinutes: number;
   createdAt: Date;
+  // Health import — undefined for manually-logged workouts
+  healthSource?: 'healthkit' | 'healthconnect';
+  caloriesBurned?: number;
+  avgHeartRate?: number;
 }
 
 export interface Exercise {
@@ -218,6 +222,18 @@ export interface ExerciseSet {
   weight?: number;   // kg
   duration?: number; // seconds for timed exercises
   completed: boolean;
+}
+
+export interface HealthWorkout {
+  id: string;
+  type: string;            // e.g. 'Running', 'Cycling', 'Strength Training'
+  startDate: Date;
+  endDate: Date;
+  durationMinutes: number;
+  caloriesBurned?: number;
+  avgHeartRate?: number;
+  steps?: number;          // populated for step-based activities only
+  source: 'healthkit' | 'healthconnect';
 }
 
 export interface NutritionLog {
