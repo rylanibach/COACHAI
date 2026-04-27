@@ -9,7 +9,8 @@
     "target": "es2017",
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "moduleResolution": "node"
   },
   "compileOnSave": true,
   "include": [
