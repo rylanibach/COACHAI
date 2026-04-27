@@ -108,15 +108,43 @@ export function useSendCoachRequest() {
     athleteId: string,
     coachId: string,
     accept: boolean,
+    athleteName?: string,
+    athleteEmail?: string,
   ) => {
     const db = getDb();
     // Update request status
     await updateDoc(doc(db, 'coachRequests', requestId), {
       status: accept ? 'accepted' : 'declined',
     });
-    // If accepted, update athlete's coachId
+    // If accepted, update athlete's coachId and ensure a client doc exists
     if (accept) {
       await updateDoc(doc(db, 'users', athleteId), { coachId });
+
+      // Check if a client doc already exists for this athlete
+      const clientsRef = collection(db, 'users', coachId, 'clients');
+      const existing = await getDocs(
+        query(clientsRef, where('userId', '==', athleteId)),
+      );
+      if (existing.empty) {
+        // Create a client record so program assignment works
+        await addDoc(clientsRef, {
+          userId: athleteId,
+          name: athleteName ?? '',
+          email: athleteEmail ?? '',
+          phone: '',
+          photo: null,
+          goals: '',
+          tags: [],
+          coachingType: '',
+          status: 'active',
+          startDate: new Date(),
+          notes: '',
+          createdAt: serverTimestamp(),
+        });
+      } else {
+        // Ensure the existing client doc has the userId field
+        await updateDoc(existing.docs[0].ref, { userId: athleteId });
+      }
     }
   }, []);
 

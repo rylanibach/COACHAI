@@ -57,7 +57,7 @@ export default function ClientsScreen() {
           style: accept ? 'default' : 'destructive',
           onPress: async () => {
             try {
-              await respondToRequest(req.id, req.athleteId, user?.id ?? '', accept);
+              await respondToRequest(req.id, req.athleteId, user?.id ?? '', accept, req.athleteName, req.athleteEmail);
               if (accept) Alert.alert('Connected! 🎉', `${req.athleteName} is now your athlete.`);
             } catch {
               Alert.alert('Error', 'Failed to respond. Please try again.');
