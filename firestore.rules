@@ -140,5 +140,29 @@ service cloud.firestore {
                   && request.auth.uid == resource.data.coachId;
       allow write: if false;
     }
+
+    // ─── Programs ─────────────────────────────────────────────────────────────
+    // Any authenticated user can read programs (athletes need to read their assigned program)
+    // Only the owning coach can create, update, or delete
+    match /programs/{programId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.coachId;
+      allow update, delete: if request.auth != null
+        && resource.data.coachId == request.auth.uid;
+    }
+
+    // ─── Program Assignments ──────────────────────────────────────────────────
+    // Coach and assigned athlete can read; coach creates; both can update (athlete marks days complete)
+    match /programAssignments/{assignmentId} {
+      allow read: if request.auth != null
+        && (resource.data.coachId == request.auth.uid
+            || resource.data.clientId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.coachId;
+      allow update: if request.auth != null
+        && (resource.data.coachId == request.auth.uid
+            || resource.data.clientId == request.auth.uid);
+    }
   }
 }
