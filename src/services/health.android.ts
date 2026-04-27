@@ -52,7 +52,10 @@ export async function requestPermissions(): Promise<boolean> {
       { accessType: 'read', recordType: 'Steps' },
       { accessType: 'read', recordType: 'ActiveCaloriesBurned' },
     ]);
-    return granted.length > 0;
+    // Only proceed if ExerciseSession read was granted — it's required for getRecentWorkoutSessions
+    return granted.some(
+      (p) => p.accessType === 'read' && p.recordType === 'ExerciseSession'
+    );
   } catch (e) {
     console.warn('[health.android] requestPermissions error:', e);
     return false;
@@ -82,6 +85,9 @@ export async function getRecentWorkoutSessions(days: number): Promise<HealthWork
         endDate: end,
         durationMinutes,
         source: 'healthconnect' as const,
+        // TODO: avgHeartRate and caloriesBurned require separate HeartRate and
+        // TotalCaloriesBurned record queries — ExerciseSession does not bundle them.
+        // Implement in a follow-up.
       };
     });
   } catch (e) {

@@ -52,6 +52,8 @@ export function getRecentWorkoutSessions(days: number): Promise<HealthWorkout[]>
         endDate: new Date(r.end),
         durationMinutes: Math.round(r.duration / 60),
         caloriesBurned: r.calories ? Math.round(r.calories) : undefined,
+        // TODO: avgHeartRate requires a separate getHeartRateSamples query over the session
+        // window — not available directly from getAnchoredWorkouts. Implement in a follow-up.
         source: 'healthkit' as const,
       }));
       resolve(workouts);
