@@ -16,6 +16,8 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { updateDoc, doc } from 'firebase/firestore';
+import { getDb } from '@/src/services/firebase';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useNutrition } from '@/src/hooks/useNutrition';
 import { useFoodSearch } from '@/src/hooks/useFoodSearch';
@@ -112,9 +114,7 @@ export default function FoodSearchScreen() {
       const existingLog = todayLogs[0];
       if (existingLog) {
         // Append to today's existing log document
-        const { updateDoc, doc } = await import('firebase/firestore');
-        const db = (await import('@/src/services/firebase')).getDb();
-        await updateDoc(doc(db, 'nutrition', existingLog.id), {
+        await updateDoc(doc(getDb(), 'nutrition', existingLog.id), {
           meals: [...existingLog.meals, meal],
           totalCalories: existingLog.totalCalories + macros.calories,
           totalProtein: existingLog.totalProtein + macros.protein,
