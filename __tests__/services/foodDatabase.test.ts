@@ -2,7 +2,17 @@ import {
   normalizeUSDA,
   normalizeOFF,
   deduplicateByName,
+  searchFoods,
 } from '../../src/services/foodDatabase';
+
+// Minimal fetch mock helpers
+const mockFetch = (response: unknown, ok = true) => {
+  global.fetch = jest.fn().mockResolvedValue({
+    ok,
+    status: ok ? 200 : 500,
+    json: async () => response,
+  });
+};
 
 const VALID_USDA_FOOD = {
   fdcId: 171477,
@@ -160,5 +170,85 @@ describe('deduplicateByName', () => {
 
   it('returns empty array for empty input', () => {
     expect(deduplicateByName([])).toEqual([]);
+  });
+});
+
+describe('searchFoods', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('returns USDA results only when USDA returns 3 or more', async () => {
+    const usdaFood = {
+      fdcId: 1,
+      description: 'Apple',
+      foodNutrients: [
+        { nutrientId: 1008, value: 52 },
+        { nutrientId: 1003, value: 0.3 },
+        { nutrientId: 1005, value: 14 },
+        { nutrientId: 1004, value: 0.2 },
+      ],
+      dataType: 'SR Legacy',
+    };
+    mockFetch({ foods: [usdaFood, usdaFood, usdaFood] });
+    const results = await searchFoods('apple');
+    expect(results).toHaveLength(3);
+    expect(global.fetch).toHaveBeenCalledTimes(1); // only USDA called
+  });
+
+  it('merges USDA and OFF results when USDA returns fewer than 3', async () => {
+    const usdaFood = {
+      fdcId: 2,
+      description: 'Banana',
+      foodNutrients: [
+        { nutrientId: 1008, value: 89 },
+        { nutrientId: 1003, value: 1.1 },
+        { nutrientId: 1005, value: 23 },
+        { nutrientId: 1004, value: 0.3 },
+      ],
+      dataType: 'SR Legacy',
+    };
+    const offProduct = {
+      product_name: 'Organic Banana',
+      nutriments: {
+        'energy-kcal_100g': 90,
+        proteins_100g: 1,
+        carbohydrates_100g: 23,
+        fat_100g: 0,
+      },
+    };
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ foods: [usdaFood] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ products: [offProduct] }) });
+    global.fetch = global.fetch as jest.Mock;
+    // Re-setup the mock for sequential calls
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ foods: [usdaFood] }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ products: [offProduct] }) });
+
+    const results = await searchFoods('banana');
+    expect(results).toHaveLength(2);
+    expect(results[0].source).toBe('usda');
+    expect(results[1].source).toBe('off');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to OFF when USDA throws', async () => {
+    const offProduct = {
+      product_name: 'Oat Milk',
+      nutriments: {
+        'energy-kcal_100g': 45,
+        proteins_100g: 1,
+        carbohydrates_100g: 6,
+        fat_100g: 1.5,
+      },
+    };
+    global.fetch = jest.fn()
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ products: [offProduct] }) });
+
+    const results = await searchFoods('oat milk');
+    expect(results).toHaveLength(1);
+    expect(results[0].source).toBe('off');
   });
 });

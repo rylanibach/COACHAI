@@ -155,8 +155,13 @@ async function searchOFF(query: string): Promise<FoodItem[]> {
  * and deduplicate by name (USDA takes precedence).
  */
 export async function searchFoods(query: string): Promise<FoodItem[]> {
-  const usdaResults = await searchUSDA(query);
-  if (usdaResults.length >= 3) return usdaResults;
+  let usdaResults: FoodItem[] = [];
+  try {
+    usdaResults = await searchUSDA(query);
+    if (usdaResults.length >= 3) return usdaResults;
+  } catch {
+    // USDA unavailable — fall through to OFF
+  }
   const offResults = await searchOFF(query);
   return deduplicateByName([...usdaResults, ...offResults]);
 }
