@@ -39,16 +39,6 @@ const BLANK_MEAL: EditableMeal = {
   time: DEFAULT_TIME,
 };
 
-// Quick-add common foods
-const QUICK_FOODS = [
-  { name: 'Chicken Breast (100g)', calories: 165, protein: 31, carbs: 0, fat: 4 },
-  { name: 'Brown Rice (100g)', calories: 216, protein: 5, carbs: 45, fat: 2 },
-  { name: 'Egg (1 large)', calories: 78, protein: 6, carbs: 1, fat: 5 },
-  { name: 'Banana', calories: 89, protein: 1, carbs: 23, fat: 0 },
-  { name: 'Protein Shake', calories: 120, protein: 25, carbs: 3, fat: 2 },
-  { name: 'Greek Yogurt (170g)', calories: 100, protein: 17, carbs: 6, fat: 1 },
-];
-
 export default function LogMealScreen() {
   const router = useRouter();
   const { user } = useAuth();
@@ -67,23 +57,6 @@ export default function LogMealScreen() {
 
   function updateMeal(i: number, field: keyof EditableMeal, value: string) {
     setMeals((prev) => prev.map((m, idx) => idx === i ? { ...m, [field]: value } : m));
-  }
-
-  function applyQuickFood(mealIdx: number, food: typeof QUICK_FOODS[0]) {
-    setMeals((prev) =>
-      prev.map((m, i) =>
-        i === mealIdx
-          ? {
-              ...m,
-              name: food.name,
-              calories: String(food.calories),
-              protein: String(food.protein),
-              carbs: String(food.carbs),
-              fat: String(food.fat),
-            }
-          : m
-      )
-    );
   }
 
   const totals = meals.reduce(
@@ -168,19 +141,6 @@ export default function LogMealScreen() {
                 </TouchableOpacity>
               )}
             </View>
-
-            {/* Quick food pills */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quickScroll}>
-              {QUICK_FOODS.map((food) => (
-                <TouchableOpacity
-                  key={food.name}
-                  style={styles.quickPill}
-                  onPress={() => applyQuickFood(i, food)}
-                >
-                  <Text style={styles.quickPillText}>{food.name.split(' (')[0]}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
 
             <TextInput
               style={styles.input}
@@ -340,16 +300,6 @@ const styles = StyleSheet.create({
   },
   mealIndexText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   mealCardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: COLORS.text },
-
-  quickScroll: { marginBottom: 10 },
-  quickPill: {
-    backgroundColor: COLORS.secondary + '18',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginRight: 8,
-  },
-  quickPillText: { fontSize: 12, color: COLORS.secondary, fontWeight: '600' },
 
   input: {
     height: 46,
