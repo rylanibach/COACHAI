@@ -23,6 +23,7 @@ function toDate(value: unknown): Date {
 function docToClient(id: string, data: Record<string, unknown>): Client {
   return {
     id,
+    userId: data.userId as string | undefined,
     name: (data.name as string) || '',
     email: (data.email as string) || '',
     phone: (data.phone as string) || '',

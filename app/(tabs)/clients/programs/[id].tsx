@@ -57,8 +57,10 @@ function ProgramDetail({
   const [showAssign, setShowAssign] = useState(false);
   const [assigning, setAssigning] = useState(false);
 
-  // Client model has no userId field — filter to active clients only
-  const activeClients = clients.filter((c) => c.status === 'active');
+  // Only show clients who have a userId (app account) — assigning a program
+  // to a client without an account is meaningless since the query in
+  // useTodayWorkout matches programAssignments where clientId == user.id (Auth UID).
+  const activeClients = clients.filter((c) => !!c.userId);
 
   async function handleAddWeek() {
     if (program.weeks.length >= program.durationWeeks) {
@@ -175,7 +177,7 @@ function ProgramDetail({
                   renderItem={({ item }) => (
                     <TouchableOpacity
                       style={styles.clientRow}
-                      onPress={() => handleAssign(item.id)}
+                      onPress={() => item.userId && handleAssign(item.userId)}
                     >
                       <Text style={styles.clientName}>{item.name}</Text>
                       <Ionicons name="chevron-forward" size={16} color={COLORS.textLight} />

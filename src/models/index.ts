@@ -63,6 +63,7 @@ export interface WeightLog {
 
 export interface Client {
   id: string;
+  userId?: string;  // athlete's Firebase Auth UID, set when the client has an app account
   name: string;
   email: string;
   phone: string;
