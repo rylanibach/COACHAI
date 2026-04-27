@@ -30,11 +30,15 @@ function nowTimeStr(): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+function todayDateStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export default function FoodSearchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { logMeal } = useNutrition(user?.id ?? '');
+  const { logs: todayLogs, logMeal } = useNutrition(user?.id ?? '', todayDateStr());
   const { query, setQuery, results, loading, error } = useFoodSearch();
   const recentFoods = useRecentFoods(user?.id ?? '');
 
@@ -48,11 +52,11 @@ export default function FoodSearchScreen() {
   const showEmpty = !isSearching && recentFoods.length === 0;
   const showNoResults = isSearching && !loading && results.length === 0 && !error;
 
-  function openFood(food: FoodItem) {
+  const openFood = useCallback((food: FoodItem) => {
     setSelectedFood(food);
     setServings(1);
     setGramsText(String(food.servingSize));
-  }
+  }, []); // state setters are stable across renders
 
   function closeFood() {
     setSelectedFood(null);
@@ -88,11 +92,12 @@ export default function FoodSearchScreen() {
 
   async function handleAddToLog() {
     if (!selectedFood || !user?.id) return;
-    const macros = computeMacros();
-    if (macros.calories === 0) {
+    const grams = parseInt(gramsText) || 0;
+    if (grams === 0) {
       Alert.alert('Invalid serving', 'Enter a gram amount greater than zero.');
       return;
     }
+    const macros = computeMacros();
     const meal: Meal = {
       name: selectedFood.name,
       calories: macros.calories,
@@ -101,18 +106,34 @@ export default function FoodSearchScreen() {
       fat: macros.fat,
       time: nowTimeStr(),
     };
+
     setSaving(true);
     try {
-      await logMeal({
-        athleteId: user.id,
-        date: new Date(),
-        meals: [meal],
-        totalCalories: macros.calories,
-        totalProtein: macros.protein,
-        totalCarbs: macros.carbs,
-        totalFat: macros.fat,
-        waterGlasses: 0,
-      });
+      const existingLog = todayLogs[0];
+      if (existingLog) {
+        // Append to today's existing log document
+        const { updateDoc, doc } = await import('firebase/firestore');
+        const db = (await import('@/src/services/firebase')).getDb();
+        await updateDoc(doc(db, 'nutrition', existingLog.id), {
+          meals: [...existingLog.meals, meal],
+          totalCalories: existingLog.totalCalories + macros.calories,
+          totalProtein: existingLog.totalProtein + macros.protein,
+          totalCarbs: existingLog.totalCarbs + macros.carbs,
+          totalFat: existingLog.totalFat + macros.fat,
+        });
+      } else {
+        // No log for today yet — create one
+        await logMeal({
+          athleteId: user.id,
+          date: new Date(),
+          meals: [meal],
+          totalCalories: macros.calories,
+          totalProtein: macros.protein,
+          totalCarbs: macros.carbs,
+          totalFat: macros.fat,
+          waterGlasses: 0,
+        });
+      }
       closeFood();
       router.back();
     } catch {
@@ -152,8 +173,7 @@ export default function FoodSearchScreen() {
         </TouchableOpacity>
       );
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [openFood]  // ← proper dep, remove eslint-disable comment
   );
 
   return (
