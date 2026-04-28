@@ -17,6 +17,7 @@ import { useAuth } from '@/src/hooks/useAuth';
 import { useCoachIncomingRequests, useSendCoachRequest } from '@/src/hooks/useCoachRequests';
 import { useConnectedAthletes } from '@/src/hooks/useConnectedAthletes';
 import { makeConversationId } from '@/src/hooks/useMessages';
+import { useCoachCheckIns } from '@/src/hooks/useCoachCheckIns';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { Client, CoachRequest, User } from '@/src/models';
 
@@ -36,6 +37,7 @@ export default function ClientsScreen() {
   const { requests, loading: requestsLoading } = useCoachIncomingRequests(user?.id ?? '');
   const { athletes, loading: athletesLoading } = useConnectedAthletes(user?.id ?? '');
   const { respondToRequest } = useSendCoachRequest();
+  const { unreviewedCountForClient } = useCoachCheckIns(user?.id ?? '');
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<Tab>('all');
 
@@ -157,6 +159,13 @@ export default function ClientsScreen() {
                             <Ionicons name="checkmark-circle" size={11} color={COLORS.primary} />
                             <Text style={styles.appBadgeText}>App</Text>
                           </View>
+                          {unreviewedCountForClient(athlete.id) > 0 && (
+                            <View style={styles.checkInBadge}>
+                              <Text style={styles.checkInBadgeText}>
+                                {unreviewedCountForClient(athlete.id)} new
+                              </Text>
+                            </View>
+                          )}
                         </View>
                         <Text style={styles.athleteEmail}>{athlete.email}</Text>
                         {Array.isArray(athlete.fitnessGoals) && (athlete.fitnessGoals as string[]).length > 0 && (
@@ -372,6 +381,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6, paddingVertical: 2,
   },
   appBadgeText: { fontSize: 10, fontWeight: '700', color: COLORS.primary },
+  checkInBadge: {
+    backgroundColor: '#EF4444',
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  checkInBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#fff',
+  },
   athleteEmail: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   athleteGoals: { fontSize: 12, color: COLORS.textSecondary, marginTop: 3 },
   messageButton: {
