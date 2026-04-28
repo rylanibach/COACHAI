@@ -38,7 +38,7 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { workouts, loading, deleteWorkout } = useWorkouts(user?.id ?? '');
-  const { permissionStatus, todaySteps, todayActiveCalories } = useHealthData();
+  const { permissionStatus, todaySteps, todayActiveCalories } = useHealthData(user?.id);
   const showHealthBanner = permissionStatus === 'granted' && (todaySteps > 0 || todayActiveCalories > 0);
 
   const { assignment: programAssignment, program: activeProgram, loading: programLoading } = useTodayWorkout(user?.id ?? '');

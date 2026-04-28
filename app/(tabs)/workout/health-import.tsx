@@ -77,7 +77,7 @@ export default function HealthImportScreen() {
     error,
     requestPermissions,
     fetchRecentWorkouts,
-  } = useHealthData();
+  } = useHealthData(user?.id);
 
   const [saving, setSaving] = useState<string | null>(null);
 
