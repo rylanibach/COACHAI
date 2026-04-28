@@ -268,10 +268,8 @@ export default function AthleteHomeScreen() {
           </View>
         </View>
 
-        <View style={{ height: 32 }} />
-
-      {/* Progress charts */}
-      <View style={styles.progressSection}>
+        {/* Progress charts */}
+        <View style={styles.progressSection}>
         <Text style={styles.sectionHeading}>My Progress</Text>
         <Text style={styles.sectionHeadingSub}>Last 90 days</Text>
         <ProgressChartCard
@@ -305,7 +303,7 @@ export default function AthleteHomeScreen() {
           color="#0EA5E9"
           chartId="steps"
         />
-      </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -628,6 +626,7 @@ const styles = StyleSheet.create({
   progressSection: {
     paddingHorizontal: 16,
     paddingBottom: 32,
+    marginTop: 20,
   },
   sectionHeading: {
     fontSize: 18,
