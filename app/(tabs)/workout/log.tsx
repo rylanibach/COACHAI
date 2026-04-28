@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,13 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { useAuth } from '@/src/hooks/useAuth';
 import { useWorkouts } from '@/src/hooks/useWorkouts';
+import { getDb } from '@/src/services/firebase';
+import { makeDayKey } from '@/src/utils/programDay';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { Exercise, ExerciseSet } from '@/src/models';
 
@@ -66,6 +69,21 @@ export default function LogWorkoutScreen() {
   const { user } = useAuth();
   const { logWorkout } = useWorkouts(user?.id ?? '');
 
+  const {
+    prefill,
+    programId,
+    assignmentId,
+    weekNum,
+    dayNum,
+  } = useLocalSearchParams<{
+    prefill?: string;
+    programId?: string;
+    assignmentId?: string;
+    weekNum?: string;
+    dayNum?: string;
+  }>();
+  const isPrefill = prefill === 'true';
+
   const [category, setCategory] = useState<WorkoutCategory>('strength');
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState('');
@@ -74,6 +92,41 @@ export default function LogWorkoutScreen() {
     { name: '', sets: [{ ...DEFAULT_SET }] },
   ]);
   const [saving, setSaving] = useState(false);
+  const [prefillLoaded, setPrefillLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!isPrefill || prefillLoaded || !programId || !weekNum || !dayNum) return;
+    const db = getDb();
+    getDoc(doc(db, 'programs', programId))
+      .then((snap) => {
+        if (!snap.exists()) {
+          setPrefillLoaded(true);
+          return;
+        }
+        const program = snap.data() as any;
+        const wNum = Number(weekNum);
+        const dNum = Number(dayNum);
+        const week = program.weeks?.find((w: any) => w.weekNumber === wNum);
+        const day = week?.days?.find((d: any) => d.dayNumber === dNum);
+        if (day?.exercises?.length) {
+          const prefilled: EditableExercise[] = day.exercises.map((ex: any) => ({
+            name: ex.name,
+            sets: Array.from({ length: ex.sets }, () => ({
+              ...DEFAULT_SET,
+              reps: ex.reps != null ? String(ex.reps) : '',
+              weight: ex.weightKg != null ? String(ex.weightKg) : '',
+            })),
+          }));
+          setExercises(prefilled);
+          if (day.label) setTitle(day.label);
+        }
+        setPrefillLoaded(true);
+      })
+      .catch((err) => {
+        console.error('prefill program day error:', err);
+        setPrefillLoaded(true);
+      });
+  }, [isPrefill, prefillLoaded, programId, weekNum, dayNum]);
 
   // When category changes, reset exercise list with appropriate defaults
   function handleCategoryChange(cat: WorkoutCategory) {
@@ -164,6 +217,52 @@ export default function LogWorkoutScreen() {
     } catch (err) {
       console.error('logWorkout error:', err);
       Alert.alert('Error', 'Failed to save workout. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleMarkComplete() {
+    if (!assignmentId || !weekNum || !dayNum) return;
+    if (!user?.id) return;
+
+    const parsedExercises: Exercise[] = exercises
+      .filter((ex) => ex.name.trim())
+      .map((ex) => ({
+        name: ex.name.trim(),
+        sets: ex.sets
+          .filter((s) => s.reps || s.weight || s.duration)
+          .map((s): ExerciseSet => ({
+            reps: s.reps ? parseInt(s.reps, 10) : undefined,
+            weight: s.weight ? parseFloat(s.weight) : undefined,
+            duration: s.duration ? parseFloat(s.duration) : undefined,
+            completed: s.completed,
+          })),
+      }));
+
+    setSaving(true);
+    try {
+      const db = getDb();
+      const dayKey = makeDayKey(Number(weekNum), Number(dayNum));
+
+      await logWorkout({
+        athleteId: user.id,
+        title: title.trim() || 'Workout',
+        exercises: parsedExercises,
+        notes: notes.trim(),
+        durationMinutes: duration ? parseInt(duration, 10) : 0,
+        date: new Date(),
+        programDayRef: dayKey,
+      });
+
+      await updateDoc(doc(db, 'programAssignments', assignmentId), {
+        completedDays: arrayUnion(dayKey),
+      });
+
+      router.back();
+    } catch (err) {
+      console.error('handleMarkComplete error:', err);
+      Alert.alert('Error', 'Failed to save. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -371,19 +470,46 @@ export default function LogWorkoutScreen() {
         </TouchableOpacity>
 
         {/* Save */}
-        <TouchableOpacity
-          style={[styles.saveButton, { backgroundColor: catConfig.color }, saving && styles.saveButtonDisabled]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          {saving
-            ? <ActivityIndicator color="#fff" />
-            : <>
-                <Ionicons name="checkmark-circle" size={20} color="#fff" />
-                <Text style={styles.saveButtonText}>Save Workout</Text>
-              </>
-          }
-        </TouchableOpacity>
+        {isPrefill && assignmentId ? (
+          <View style={styles.dualButtonRow}>
+            <TouchableOpacity
+              style={[styles.saveButtonSecondary, saving && styles.saveButtonDisabled]}
+              onPress={handleSave}
+              disabled={saving}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.saveButtonSecondaryText}>Save Only</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.saveButton, { flex: 1, backgroundColor: catConfig.color }, saving && styles.saveButtonDisabled]}
+              onPress={handleMarkComplete}
+              disabled={saving}
+              activeOpacity={0.8}
+            >
+              {saving
+                ? <ActivityIndicator color="#fff" />
+                : <>
+                    <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                    <Text style={styles.saveButtonText}>Mark Complete</Text>
+                  </>
+              }
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[styles.saveButton, { backgroundColor: catConfig.color }, saving && styles.saveButtonDisabled]}
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving
+              ? <ActivityIndicator color="#fff" />
+              : <>
+                  <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                  <Text style={styles.saveButtonText}>Save Workout</Text>
+                </>
+            }
+          </TouchableOpacity>
+        )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -495,4 +621,11 @@ const styles = StyleSheet.create({
   },
   saveButtonDisabled: { opacity: 0.6 },
   saveButtonText: { fontSize: 17, fontWeight: '700', color: '#fff' },
+
+  dualButtonRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  saveButtonSecondary: {
+    paddingVertical: 16, paddingHorizontal: 20, borderRadius: 14,
+    borderWidth: 1.5, borderColor: COLORS.primary, alignItems: 'center', justifyContent: 'center',
+  },
+  saveButtonSecondaryText: { color: COLORS.primary, fontSize: 15, fontWeight: '700' },
 });
