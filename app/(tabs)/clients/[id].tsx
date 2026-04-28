@@ -19,6 +19,8 @@ import { formatDate } from '@/src/utils/formatters';
 import { useAuth } from '@/src/hooks/useAuth';
 import { usePrograms } from '@/src/hooks/usePrograms';
 import { useCoachCheckIns } from '@/src/hooks/useCoachCheckIns';
+import { useProgressData } from '@/src/hooks/useProgressData';
+import { ProgressChartCard } from '@/src/components/ProgressChartCard';
 
 export default function ClientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +32,7 @@ export default function ClientDetailScreen() {
   const { programs, getAssignment } = usePrograms(user?.id ?? '');
   const { getClientCheckIns } = useCoachCheckIns(user?.id ?? '');
   const client = clients.find((c) => c.id === id);
+  const { bodyweight, calories, volume, steps } = useProgressData(client?.userId ?? '');
   const clientCheckIns = getClientCheckIns(client?.userId ?? '');
   const [showAllCheckIns, setShowAllCheckIns] = useState(false);
   const visibleCheckIns = showAllCheckIns ? clientCheckIns : clientCheckIns.slice(0, 2);
@@ -211,6 +214,43 @@ export default function ClientDetailScreen() {
           </View>
         </View>
       )}
+
+      {/* Progress charts — only shown for athletes with an app account */}
+      {client?.userId ? (
+        <View style={styles.progressSection}>
+          <Text style={styles.sectionTitle}>Progress</Text>
+          <ProgressChartCard
+            title="Bodyweight"
+            subtitle="from weekly check-ins"
+            data={bodyweight}
+            color="#059669"
+            unit="kg"
+            chartId={`bodyweight_${client.userId}`}
+          />
+          <ProgressChartCard
+            title="Daily Calories"
+            subtitle="from nutrition logs"
+            data={calories}
+            color="#F97316"
+            unit="kcal"
+            chartId={`calories_${client.userId}`}
+          />
+          <ProgressChartCard
+            title="Workout Volume"
+            subtitle="weekly sets × reps × weight"
+            data={volume}
+            color="#7C3AED"
+            chartId={`volume_${client.userId}`}
+          />
+          <ProgressChartCard
+            title="Daily Steps"
+            subtitle="from Apple Health / Health Connect"
+            data={steps}
+            color="#0EA5E9"
+            chartId={`steps_${client.userId}`}
+          />
+        </View>
+      ) : null}
 
       {/* Action buttons */}
       <View style={styles.actionsRow}>
@@ -562,6 +602,10 @@ const styles = StyleSheet.create({
   assignProgramText: { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
 
   checkInsSection: { paddingHorizontal: 16, marginBottom: 20 },
+  progressSection: {
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+  },
   checkInsCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
