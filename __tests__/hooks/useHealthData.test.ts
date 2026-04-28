@@ -3,6 +3,16 @@ import { useHealthData } from '@/src/hooks/useHealthData';
 import * as HealthService from '@/src/services/health';
 import type { HealthWorkout } from '@/src/models';
 
+jest.mock('firebase/firestore', () => ({
+  doc: jest.fn(),
+  setDoc: jest.fn().mockResolvedValue(undefined),
+  serverTimestamp: jest.fn(() => ({ _methodName: 'serverTimestamp' })),
+}));
+
+jest.mock('@/src/services/firebase', () => ({
+  getDb: jest.fn(() => ({})),
+}));
+
 jest.mock('@/src/services/health', () => ({
   requestPermissions: jest.fn(),
   getRecentWorkoutSessions: jest.fn(),
