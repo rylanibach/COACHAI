@@ -2,6 +2,7 @@ import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
 import { useAuth } from '@/src/hooks/useAuth';
 import { makeConversationId } from '@/src/hooks/useMessages';
 import { useNutrition } from '@/src/hooks/useNutrition';
@@ -24,6 +25,7 @@ export default function AthleteHomeScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [programCardSkipped, setProgramCardSkipped] = useState(false);
 
   const firstName = user?.displayName?.split(' ')[0] || 'Athlete';
   const hasCoach = Boolean(user?.coachId);
@@ -34,7 +36,7 @@ export default function AthleteHomeScreen() {
   const todayWater = nutritionLogs.reduce((sum, l) => sum + (l.waterGlasses ?? 0), 0);
 
   const { todayDay, isRestDay, weekNumber, assignment, program, loading: programLoading } = useTodayWorkout(user?.id ?? '');
-  const showProgramCard = !programLoading && (!!todayDay || isRestDay);
+  const showProgramCard = !programLoading && !programCardSkipped && (!!todayDay || isRestDay);
 
   function handleLogWorkout() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -129,6 +131,12 @@ export default function AthleteHomeScreen() {
                 >
                   <Ionicons name="play-circle" size={18} color="#fff" />
                   <Text style={styles.startWorkoutText}>Start Workout</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setProgramCardSkipped(true)}
+                  style={{ alignSelf: 'flex-start', marginTop: 8 }}
+                >
+                  <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13 }}>Skip today</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
