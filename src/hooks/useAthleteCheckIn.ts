@@ -76,6 +76,11 @@ export function useAthleteCheckIn(athleteId: string): AthleteCheckInState {
       if (!athleteId) throw new Error('No athlete ID');
       if (!coachId) throw new Error('No coach connected');
       const db = getDb();
+      const weekStartMs = getWeekStart().getTime();
+      const alreadySubmitted = checkIns.some(
+        (c) => c.weekStart instanceof Date && c.weekStart.getTime() === weekStartMs
+      );
+      if (alreadySubmitted) throw new Error('Already submitted this week');
       const weekStart = getWeekStart();
       await addDoc(collection(db, 'checkIns'), {
         athleteId,

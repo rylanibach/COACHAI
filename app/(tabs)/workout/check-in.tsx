@@ -107,6 +107,16 @@ export default function CheckInScreen() {
     );
   }
 
+  if (!user?.coachId) {
+    return (
+      <View style={styles.centered}>
+        <Text style={{ fontSize: 15, color: COLORS.textSecondary, textAlign: 'center', padding: 24 }}>
+          Connect with a coach to submit weekly check-ins.
+        </Text>
+      </View>
+    );
+  }
+
   // Read-only view — already submitted this week
   if (thisWeekCheckIn) {
     const w = thisWeekCheckIn;

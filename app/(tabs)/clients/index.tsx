@@ -159,13 +159,14 @@ export default function ClientsScreen() {
                             <Ionicons name="checkmark-circle" size={11} color={COLORS.primary} />
                             <Text style={styles.appBadgeText}>App</Text>
                           </View>
-                          {unreviewedCountForClient(athlete.id) > 0 && (
-                            <View style={styles.checkInBadge}>
-                              <Text style={styles.checkInBadgeText}>
-                                {unreviewedCountForClient(athlete.id)} new
-                              </Text>
-                            </View>
-                          )}
+                          {(() => {
+                            const unreviewed = unreviewedCountForClient(athlete.id);
+                            return unreviewed > 0 ? (
+                              <View style={styles.checkInBadge}>
+                                <Text style={styles.checkInBadgeText}>{unreviewed} new</Text>
+                              </View>
+                            ) : null;
+                          })()}
                         </View>
                         <Text style={styles.athleteEmail}>{athlete.email}</Text>
                         {Array.isArray(athlete.fitnessGoals) && (athlete.fitnessGoals as string[]).length > 0 && (

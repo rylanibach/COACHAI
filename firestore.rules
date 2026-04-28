@@ -173,8 +173,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.athleteId;
       allow update: if request.auth != null
-        && (resource.data.athleteId == request.auth.uid
-            || resource.data.coachId == request.auth.uid);
+        && resource.data.coachId == request.auth.uid;
     }
   }
 }
