@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -18,6 +18,7 @@ import { COLORS, SHADOWS } from '@/src/utils/constants';
 import { formatDate } from '@/src/utils/formatters';
 import { useAuth } from '@/src/hooks/useAuth';
 import { usePrograms } from '@/src/hooks/usePrograms';
+import { useCoachCheckIns } from '@/src/hooks/useCoachCheckIns';
 
 export default function ClientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,7 +28,11 @@ export default function ClientDetailScreen() {
   const { sessions, loading: sessionsLoading } = useSessions(id);
   const { user } = useAuth();
   const { programs, getAssignment } = usePrograms(user?.id ?? '');
+  const { getClientCheckIns } = useCoachCheckIns(user?.id ?? '');
   const client = clients.find((c) => c.id === id);
+  const clientCheckIns = getClientCheckIns(client?.userId ?? '');
+  const [showAllCheckIns, setShowAllCheckIns] = useState(false);
+  const visibleCheckIns = showAllCheckIns ? clientCheckIns : clientCheckIns.slice(0, 2);
   const activeAssignment = getAssignment(client?.userId ?? '');
   const activeProgram = activeAssignment
     ? programs.find((p) => p.id === activeAssignment.programId)
@@ -153,6 +158,59 @@ export default function ClientDetailScreen() {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* Check-ins Section */}
+      {clientCheckIns.length > 0 && (
+        <View style={styles.checkInsSection}>
+          <Text style={styles.sectionTitle}>Check-ins</Text>
+          <View style={styles.checkInsCard}>
+            {visibleCheckIns.map((ci) => (
+              <TouchableOpacity
+                key={ci.id}
+                style={styles.checkInRow}
+                onPress={() =>
+                  router.push(
+                    `/(tabs)/clients/check-in-detail?checkInId=${ci.id}` as any
+                  )
+                }
+              >
+                <View style={styles.checkInRowLeft}>
+                  <Text style={styles.checkInRowDate}>
+                    {ci.weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </Text>
+                  <Text style={styles.checkInRowMeta}>
+                    {[
+                      ci.energyLevel !== null ? `Energy ${ci.energyLevel}` : null,
+                      ci.stressLevel !== null ? `Stress ${ci.stressLevel}` : null,
+                      ci.weightKg !== null ? `${ci.weightKg}kg` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'Notes only'}
+                  </Text>
+                </View>
+                <View style={styles.checkInRowRight}>
+                  {ci.status === 'submitted' && (
+                    <View style={styles.checkInNewBadge}>
+                      <Text style={styles.checkInNewBadgeText}>New</Text>
+                    </View>
+                  )}
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.textLight} />
+                </View>
+              </TouchableOpacity>
+            ))}
+            {clientCheckIns.length > 2 && (
+              <TouchableOpacity
+                style={styles.viewAllRow}
+                onPress={() => setShowAllCheckIns((v) => !v)}
+              >
+                <Text style={styles.viewAllText}>
+                  {showAllCheckIns ? 'Show less' : `View all ${clientCheckIns.length}`}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      )}
 
       {/* Action buttons */}
       <View style={styles.actionsRow}>
@@ -502,4 +560,33 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, borderColor: COLORS.border, borderStyle: 'dashed',
   },
   assignProgramText: { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
+
+  checkInsSection: { paddingHorizontal: 16, marginBottom: 20 },
+  checkInsCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    paddingVertical: 4,
+    paddingHorizontal: 16,
+  },
+  checkInRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+    gap: 12,
+  },
+  checkInRowLeft: { flex: 1 },
+  checkInRowDate: { fontSize: 14, fontWeight: '700', color: COLORS.text },
+  checkInRowMeta: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  checkInRowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  checkInNewBadge: {
+    backgroundColor: '#EF4444',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  checkInNewBadgeText: { fontSize: 10, fontWeight: '700', color: '#fff' },
+  viewAllRow: { paddingVertical: 14, alignItems: 'center' },
+  viewAllText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
 });
