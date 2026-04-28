@@ -164,5 +164,17 @@ service cloud.firestore {
         && (resource.data.coachId == request.auth.uid
             || resource.data.clientId == request.auth.uid);
     }
+
+    // ─── Check-ins ────────────────────────────────────────────────────────────
+    match /checkIns/{checkInId} {
+      allow read: if request.auth != null
+        && (resource.data.athleteId == request.auth.uid
+            || resource.data.coachId == request.auth.uid);
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.athleteId;
+      allow update: if request.auth != null
+        && (resource.data.athleteId == request.auth.uid
+            || resource.data.coachId == request.auth.uid);
+    }
   }
 }
