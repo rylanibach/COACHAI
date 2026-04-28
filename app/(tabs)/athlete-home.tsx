@@ -7,6 +7,7 @@ import { useAuth } from '@/src/hooks/useAuth';
 import { makeConversationId } from '@/src/hooks/useMessages';
 import { useNutrition } from '@/src/hooks/useNutrition';
 import { useTodayWorkout } from '@/src/hooks/useTodayWorkout';
+import { useAthleteCheckIn } from '@/src/hooks/useAthleteCheckIn';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -37,6 +38,9 @@ export default function AthleteHomeScreen() {
 
   const { todayDay, isRestDay, weekNumber, assignment, program, loading: programLoading } = useTodayWorkout(user?.id ?? '');
   const showProgramCard = !programLoading && !programCardSkipped && (!!todayDay || isRestDay);
+
+  const { thisWeekCheckIn, loading: checkInLoading } = useAthleteCheckIn(user?.id ?? '');
+  const showCheckInCard = hasCoach && !checkInLoading;
 
   function handleLogWorkout() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -92,6 +96,30 @@ export default function AthleteHomeScreen() {
               </View>
             </View>
             <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
+          </TouchableOpacity>
+        )}
+
+        {/* Weekly Check-in Card */}
+        {showCheckInCard && (
+          <TouchableOpacity
+            style={[
+              styles.checkInCard,
+              thisWeekCheckIn ? styles.checkInCardSubmitted : styles.checkInCardDue,
+            ]}
+            onPress={() => router.push('/(tabs)/workout/check-in' as any)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.checkInCardRow}>
+              <Text style={styles.checkInCardTitle}>
+                {thisWeekCheckIn ? '✓ Check-in Submitted' : '📋 Weekly Check-in Due'}
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
+            </View>
+            <Text style={styles.checkInCardSub}>
+              {thisWeekCheckIn
+                ? `Week of ${thisWeekCheckIn.weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${thisWeekCheckIn.coachReply ? ' · Coach replied' : ''}`
+                : 'Help your coach track your progress'}
+            </Text>
           </TouchableOpacity>
         )}
 
@@ -509,6 +537,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'flex-start', marginTop: 4,
   },
   startWorkoutText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+
+  checkInCard: {
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    gap: 4,
+  },
+  checkInCardDue: {
+    backgroundColor: '#7C3AED',
+  },
+  checkInCardSubmitted: {
+    backgroundColor: COLORS.primary,
+  },
+  checkInCardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  checkInCardTitle: { fontSize: 15, fontWeight: '800', color: '#fff' },
+  checkInCardSub: { fontSize: 13, color: 'rgba(255,255,255,0.85)' },
 
   /* Streak card */
   streakCard: {
