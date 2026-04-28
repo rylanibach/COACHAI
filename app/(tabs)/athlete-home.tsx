@@ -8,6 +8,8 @@ import { makeConversationId } from '@/src/hooks/useMessages';
 import { useNutrition } from '@/src/hooks/useNutrition';
 import { useTodayWorkout } from '@/src/hooks/useTodayWorkout';
 import { useAthleteCheckIn } from '@/src/hooks/useAthleteCheckIn';
+import { useProgressData } from '@/src/hooks/useProgressData';
+import { ProgressChartCard } from '@/src/components/ProgressChartCard';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -41,6 +43,7 @@ export default function AthleteHomeScreen() {
 
   const { thisWeekCheckIn, loading: checkInLoading } = useAthleteCheckIn(user?.id ?? '');
   const showCheckInCard = hasCoach && !checkInLoading;
+  const { bodyweight, calories, volume, steps } = useProgressData(user?.id ?? '');
 
   function handleLogWorkout() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -266,6 +269,43 @@ export default function AthleteHomeScreen() {
         </View>
 
         <View style={{ height: 32 }} />
+
+      {/* Progress charts */}
+      <View style={styles.progressSection}>
+        <Text style={styles.sectionHeading}>My Progress</Text>
+        <Text style={styles.sectionHeadingSub}>Last 90 days</Text>
+        <ProgressChartCard
+          title="Bodyweight"
+          subtitle="from weekly check-ins"
+          data={bodyweight}
+          color="#059669"
+          unit="kg"
+          chartId="bodyweight"
+        />
+        <ProgressChartCard
+          title="Daily Calories"
+          subtitle="from nutrition logs"
+          data={calories}
+          color="#F97316"
+          unit="kcal"
+          chartId="calories"
+          targetValue={user?.calorieGoal}
+        />
+        <ProgressChartCard
+          title="Workout Volume"
+          subtitle="weekly sets × reps × weight"
+          data={volume}
+          color="#7C3AED"
+          chartId="volume"
+        />
+        <ProgressChartCard
+          title="Daily Steps"
+          subtitle="from Apple Health / Health Connect"
+          data={steps}
+          color="#0EA5E9"
+          chartId="steps"
+        />
+      </View>
       </ScrollView>
     </View>
   );
@@ -584,5 +624,20 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.85)',
     marginTop: 4,
     lineHeight: 18,
+  },
+  progressSection: {
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+  },
+  sectionHeading: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginBottom: 2,
+  },
+  sectionHeadingSub: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginBottom: 14,
   },
 });
