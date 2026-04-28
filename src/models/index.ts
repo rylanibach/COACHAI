@@ -33,6 +33,7 @@ export interface User {
     workout_remind?: boolean;
     nutrition?: boolean;
     weekly_summary?: boolean;
+    check_in?: boolean;
     marketing?: boolean;
   };
   // Stripe Connect (coach)
@@ -50,6 +51,25 @@ export interface User {
   carbsGoal?: number;      // grams/day
   fatGoal?: number;        // grams/day
   onboardingComplete?: boolean; // undefined/false = not yet complete
+  createdAt: Date;
+}
+
+export type CheckInStatus = 'submitted' | 'reviewed';
+
+export interface CheckIn {
+  id: string;
+  athleteId: string;
+  coachId: string;
+  weekStart: Date;        // Monday midnight UTC
+  submittedAt: Date;
+  status: CheckInStatus;
+  weightKg: number | null;
+  sleepHours: number | null;
+  energyLevel: number | null;  // 1–10
+  stressLevel: number | null;  // 1–10
+  notes: string;
+  coachReply: string | null;
+  coachRepliedAt: Date | null;
   createdAt: Date;
 }
 
