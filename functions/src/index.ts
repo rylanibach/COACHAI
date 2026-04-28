@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { Expo, ExpoPushMessage } from 'expo-server-sdk';
 import Stripe from 'stripe';
 import { onCall, HttpsError, onRequest } from 'firebase-functions/v2/https';
@@ -424,3 +425,69 @@ export const onNewInvoice = onDocumentCreated(
     );
   },
 );
+
+// ─── onNewCheckIn ─────────────────────────────────────────────────────────────
+
+export const onNewCheckIn = onDocumentCreated('checkIns/{checkInId}', async (event) => {
+  const data = event.data?.data();
+  if (!data) return;
+
+  const coachId = data.coachId as string;
+  const athleteId = data.athleteId as string;
+
+  const [coachSnap, athleteSnap] = await Promise.all([
+    db.collection('users').doc(coachId).get(),
+    db.collection('users').doc(athleteId).get(),
+  ]);
+
+  const coach = coachSnap.data();
+  if (!coach?.pushToken || coach.notificationPrefs?.check_in === false) return;
+
+  const athleteName = (athleteSnap.data()?.displayName as string | undefined) ?? 'Your athlete';
+  const checkInId = event.params.checkInId;
+
+  await sendExpoPush(
+    coach.pushToken as string,
+    '📋 New Check-in',
+    `${athleteName} submitted their weekly check-in`,
+    { type: 'check_in', checkInId },
+  );
+});
+
+// ─── onWeeklyCheckInReminder ──────────────────────────────────────────────────
+
+export const onWeeklyCheckInReminder = onSchedule('every monday 09:00', async () => {
+  const now = new Date();
+  const dayOfWeek = now.getUTCDay();
+  const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysToMonday));
+
+  const athletesSnap = await db
+    .collection('users')
+    .where('coachId', '!=', null)
+    .get();
+
+  const tasks = athletesSnap.docs.map(async (athleteDoc) => {
+    const athlete = athleteDoc.data();
+    if (!athlete.pushToken) return;
+    if (athlete.notificationPrefs?.check_in === false) return;
+
+    const existing = await db
+      .collection('checkIns')
+      .where('athleteId', '==', athleteDoc.id)
+      .where('weekStart', '==', monday)
+      .limit(1)
+      .get();
+
+    if (!existing.empty) return;
+
+    await sendExpoPush(
+      athlete.pushToken as string,
+      '📋 Weekly Check-in',
+      'Tap to fill out your check-in for this week',
+      { type: 'check_in' },
+    );
+  });
+
+  await Promise.allSettled(tasks);
+});
