@@ -15,6 +15,7 @@ import { useWorkouts } from '@/src/hooks/useWorkouts';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import type { WorkoutLog } from '@/src/models';
 import { useHealthData } from '@/src/hooks/useHealthData';
+import { useTodayWorkout } from '@/src/hooks/useTodayWorkout';
 
 function formatDate(date: Date): string {
   const now = new Date();
@@ -39,6 +40,19 @@ export default function WorkoutScreen() {
   const { workouts, loading, deleteWorkout } = useWorkouts(user?.id ?? '');
   const { permissionStatus, todaySteps, todayActiveCalories } = useHealthData();
   const showHealthBanner = permissionStatus === 'granted' && (todaySteps > 0 || todayActiveCalories > 0);
+
+  const { assignment: programAssignment, program: activeProgram, loading: programLoading } = useTodayWorkout(user?.id ?? '');
+  const showProgramBanner = !programLoading && programAssignment?.status === 'active' && !!activeProgram;
+
+  const totalDays = activeProgram?.weeks.reduce((acc, w) => acc + w.days.length, 0) ?? 0;
+  const completedDays = programAssignment?.completedDays.length ?? 0;
+  const progressPercent = totalDays > 0 ? Math.round(completedDays / totalDays * 100) : 0;
+  const currentWeek = programAssignment
+    ? Math.min(
+        Math.floor((Date.now() - new Date(programAssignment.startDate).getTime()) / (7 * 86400000)) + 1,
+        activeProgram?.durationWeeks ?? 1
+      )
+    : 1;
 
   if (loading) {
     return (
@@ -80,6 +94,20 @@ export default function WorkoutScreen() {
             <Ionicons name="flame" size={16} color="#EF4444" />
             <Text style={styles.healthStatValue}>{todayActiveCalories.toLocaleString()}</Text>
             <Text style={styles.healthStatLabel}>cal burned</Text>
+          </View>
+        </View>
+      )}
+
+      {showProgramBanner && activeProgram && (
+        <View style={styles.programBanner}>
+          <Text style={styles.programBannerText}>
+            {activeProgram.name} · Week {currentWeek} of {activeProgram.durationWeeks}
+          </Text>
+          <View style={styles.programProgressRow}>
+            <View style={styles.programProgressBg}>
+              <View style={[styles.programProgressFill, { width: `${progressPercent}%` as any }]} />
+            </View>
+            <Text style={styles.programProgressPct}>{progressPercent}%</Text>
           </View>
         </View>
       )}
@@ -296,4 +324,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textSecondary,
   },
+  programBanner: {
+    backgroundColor: COLORS.surface,
+    marginHorizontal: 16,
+    marginTop: 8,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    ...SHADOWS.sm,
+  },
+  programBannerText: { fontSize: 12, fontWeight: '600', color: COLORS.text, marginBottom: 6 },
+  programProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  programProgressBg: { flex: 1, height: 5, backgroundColor: COLORS.border, borderRadius: 3 },
+  programProgressFill: { height: 5, backgroundColor: COLORS.primary, borderRadius: 3 },
+  programProgressPct: { fontSize: 11, fontWeight: '700', color: COLORS.primary, width: 30, textAlign: 'right' },
 });
