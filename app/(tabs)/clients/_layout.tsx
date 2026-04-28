@@ -19,6 +19,7 @@ export default function ClientsLayout() {
       <Stack.Screen name="programs/new" options={{ title: 'New Program', headerBackTitle: 'Programs' }} />
       <Stack.Screen name="programs/[id]" options={{ title: 'Program', headerBackTitle: 'Programs' }} />
       <Stack.Screen name="programs/[id]/day" options={{ title: 'Edit Day', headerBackTitle: 'Program' }} />
+      <Stack.Screen name="check-in-detail" options={{ title: 'Check-in', headerBackTitle: 'Client' }} />
     </Stack>
   );
 }
