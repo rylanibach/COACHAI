@@ -16,6 +16,8 @@ import { useSessions } from '@/src/hooks/useSessions';
 import { SessionCard } from '@/src/components/SessionCard';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 import { formatDate } from '@/src/utils/formatters';
+import { useAuth } from '@/src/hooks/useAuth';
+import { usePrograms } from '@/src/hooks/usePrograms';
 
 export default function ClientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,6 +25,25 @@ export default function ClientDetailScreen() {
   const insets = useSafeAreaInsets();
   const { clients, loading: clientsLoading, deleteClient } = useClients();
   const { sessions, loading: sessionsLoading } = useSessions(id);
+  const { user } = useAuth();
+  const { programs, getAssignment } = usePrograms(user?.id ?? '');
+  const activeAssignment = getAssignment(id ?? '');
+  const activeProgram = activeAssignment
+    ? programs.find((p) => p.id === activeAssignment.programId)
+    : null;
+
+  const totalProgramDays = activeProgram?.weeks.reduce(
+    (acc, w) => acc + w.days.length, 0
+  ) ?? 0;
+  const completedPercent = totalProgramDays > 0
+    ? Math.round((activeAssignment?.completedDays.length ?? 0) / totalProgramDays * 100)
+    : 0;
+  const elapsedWeeks = activeAssignment
+    ? Math.min(
+        Math.floor((Date.now() - new Date(activeAssignment.startDate).getTime()) / (7 * 86400000)) + 1,
+        activeProgram?.durationWeeks ?? 1
+      )
+    : 0;
 
   const client = clients.find((c) => c.id === id);
 
@@ -95,6 +116,43 @@ export default function ClientDetailScreen() {
           <Text style={styles.statNumber}>{formatDate(client.startDate)}</Text>
           <Text style={styles.statLabel}>Started</Text>
         </View>
+      </View>
+
+      {/* Active Program */}
+      <View style={styles.programSection}>
+        <Text style={styles.programSectionTitle}>Active Program</Text>
+        {activeProgram && activeAssignment ? (
+          <View style={[styles.programCard, SHADOWS.sm]}>
+            <View style={styles.programCardHeader}>
+              <Ionicons name="calendar" size={20} color={COLORS.primary} />
+              <View style={styles.programCardInfo}>
+                <Text style={styles.programName}>{activeProgram.name}</Text>
+                <Text style={styles.programMeta}>
+                  Week {elapsedWeeks} of {activeProgram.durationWeeks}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => router.push(`/(tabs)/clients/programs/${activeProgram.id}` as any)}
+              >
+                <Text style={styles.viewLink}>View</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.progressBarBg}>
+              <View style={[styles.progressBarFill, { width: `${completedPercent}%` as any }]} />
+            </View>
+            <Text style={styles.progressLabel}>
+              {completedPercent}% complete · {activeAssignment.completedDays.length}/{totalProgramDays} days
+            </Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[styles.assignProgramBtn, SHADOWS.sm]}
+            onPress={() => router.push('/(tabs)/clients/programs/index' as any)}
+          >
+            <Ionicons name="add-circle-outline" size={18} color={COLORS.primary} />
+            <Text style={styles.assignProgramText}>Assign a Program</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Action buttons */}
@@ -426,4 +484,23 @@ const styles = StyleSheet.create({
     color: COLORS.error,
     fontWeight: '600',
   },
+
+  // Active Program
+  programSection: { paddingHorizontal: 16, marginBottom: 20 },
+  programSectionTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
+  programCard: { backgroundColor: COLORS.surface, borderRadius: 14, padding: 16, gap: 10 },
+  programCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  programCardInfo: { flex: 1 },
+  programName: { fontSize: 14, fontWeight: '700', color: COLORS.text },
+  programMeta: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  viewLink: { fontSize: 13, fontWeight: '600', color: COLORS.primary },
+  progressBarBg: { height: 6, backgroundColor: COLORS.border, borderRadius: 3 },
+  progressBarFill: { height: 6, backgroundColor: COLORS.primary, borderRadius: 3 },
+  progressLabel: { fontSize: 11, color: COLORS.textSecondary },
+  assignProgramBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: COLORS.surface, borderRadius: 12, padding: 14,
+    borderWidth: 1.5, borderColor: COLORS.border, borderStyle: 'dashed',
+  },
+  assignProgramText: { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
 });
