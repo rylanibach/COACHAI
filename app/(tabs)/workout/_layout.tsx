@@ -15,6 +15,7 @@ export default function WorkoutLayout() {
       <Stack.Screen name="log" options={{ title: 'Log Workout', headerBackTitle: 'Workouts' }} />
       <Stack.Screen name="add" options={{ title: 'Add Workout', headerBackTitle: 'Workouts' }} />
       <Stack.Screen name="health-import" options={{ title: 'Import from Health', headerBackTitle: 'Add Workout' }} />
+      <Stack.Screen name="check-in" options={{ title: 'Weekly Check-in', headerBackTitle: 'Home' }} />
     </Stack>
   );
 }
