@@ -166,6 +166,8 @@ export function usePushNotifications(userId: string | undefined) {
             router.push(
               `/(tabs)/payments/invoice/${data.invoiceId}` as never,
             );
+          } else if (type === 'check_in') {
+            router.push('/(tabs)/workout/check-in' as never);
           }
         } catch (err) {
           console.warn('[usePushNotifications] Navigation error:', err);
