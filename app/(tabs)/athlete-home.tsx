@@ -270,39 +270,39 @@ export default function AthleteHomeScreen() {
 
         {/* Progress charts */}
         <View style={styles.progressSection}>
-        <Text style={styles.sectionHeading}>My Progress</Text>
-        <Text style={styles.sectionHeadingSub}>Last 90 days</Text>
-        <ProgressChartCard
-          title="Bodyweight"
-          subtitle="from weekly check-ins"
-          data={bodyweight}
-          color="#059669"
-          unit="kg"
-          chartId="bodyweight"
-        />
-        <ProgressChartCard
-          title="Daily Calories"
-          subtitle="from nutrition logs"
-          data={calories}
-          color="#F97316"
-          unit="kcal"
-          chartId="calories"
-          targetValue={user?.calorieGoal}
-        />
-        <ProgressChartCard
-          title="Workout Volume"
-          subtitle="weekly sets × reps × weight"
-          data={volume}
-          color="#7C3AED"
-          chartId="volume"
-        />
-        <ProgressChartCard
-          title="Daily Steps"
-          subtitle="from Apple Health / Health Connect"
-          data={steps}
-          color="#0EA5E9"
-          chartId="steps"
-        />
+          <Text style={styles.sectionHeading}>My Progress</Text>
+          <Text style={styles.sectionHeadingSub}>Last 90 days</Text>
+          <ProgressChartCard
+            title="Bodyweight"
+            subtitle="from weekly check-ins"
+            data={bodyweight}
+            color="#059669"
+            unit="kg"
+            chartId="bodyweight"
+          />
+          <ProgressChartCard
+            title="Daily Calories"
+            subtitle="from nutrition logs"
+            data={calories}
+            color="#F97316"
+            unit="kcal"
+            chartId="calories"
+            targetValue={user?.calorieGoal}
+          />
+          <ProgressChartCard
+            title="Workout Volume"
+            subtitle="weekly sets × reps × weight"
+            data={volume}
+            color="#7C3AED"
+            chartId="volume"
+          />
+          <ProgressChartCard
+            title="Daily Steps"
+            subtitle="from Apple Health / Health Connect"
+            data={steps}
+            color="#0EA5E9"
+            chartId="steps"
+          />
         </View>
       </ScrollView>
     </View>
