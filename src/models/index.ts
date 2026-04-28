@@ -338,3 +338,10 @@ export interface FoodItem {
   };
 }
 
+export interface StepLog {
+  id: string;
+  athleteId: string;
+  date: string;       // ISO "YYYY-MM-DD"
+  steps: number;
+  createdAt: Date;
+}
