@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/src/hooks/useAuth';
 import { makeConversationId } from '@/src/hooks/useMessages';
 import { useNutrition } from '@/src/hooks/useNutrition';
+import { useTodayWorkout } from '@/src/hooks/useTodayWorkout';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -31,6 +32,9 @@ export default function AthleteHomeScreen() {
   const { logs: nutritionLogs } = useNutrition(user?.id ?? '', todayStr());
   const todayCalories = nutritionLogs.reduce((sum, l) => sum + (l.totalCalories ?? 0), 0);
   const todayWater = nutritionLogs.reduce((sum, l) => sum + (l.waterGlasses ?? 0), 0);
+
+  const { todayDay, isRestDay, weekNumber, assignment, program, loading: programLoading } = useTodayWorkout(user?.id ?? '');
+  const showProgramCard = !programLoading && (!!todayDay || isRestDay);
 
   function handleLogWorkout() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,6 +91,48 @@ export default function AthleteHomeScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
           </TouchableOpacity>
+        )}
+
+        {/* Today's Workout Program Card */}
+        {showProgramCard && (
+          <View style={styles.programCard}>
+            {isRestDay ? (
+              <View style={styles.programCardInner}>
+                <Text style={styles.programCardTitle}>🛌 Rest Day</Text>
+                <Text style={styles.programCardSub}>
+                  Week {weekNumber} of {program?.durationWeeks} · Recovery day
+                </Text>
+              </View>
+            ) : todayDay ? (
+              <View style={styles.programCardInner}>
+                <Text style={styles.programCardTitle}>💪 Today · Week {weekNumber} · {todayDay.label}</Text>
+                <Text style={styles.programCardSub} numberOfLines={1}>
+                  {todayDay.exercises.slice(0, 3).map((e) => e.name).join(' · ')}
+                  {todayDay.exercises.length > 3 ? ` +${todayDay.exercises.length - 3} more` : ''}
+                </Text>
+                <TouchableOpacity
+                  style={styles.startWorkoutBtn}
+                  onPress={() => {
+                    if (!assignment || !program) return;
+                    router.push({
+                      pathname: '/(tabs)/workout/log' as any,
+                      params: {
+                        prefill: 'true',
+                        programId: assignment.programId,
+                        assignmentId: assignment.id,
+                        weekNum: String(weekNumber),
+                        dayNum: String(todayDay.dayNumber),
+                      },
+                    });
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Ionicons name="play-circle" size={18} color="#fff" />
+                  <Text style={styles.startWorkoutText}>Start Workout</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+          </View>
         )}
 
         {/* Today's Summary */}
@@ -437,6 +483,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+
+  /* Program card */
+  programCard: {
+    backgroundColor: COLORS.primary,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  programCardInner: { padding: 16, gap: 6 },
+  programCardTitle: { fontSize: 15, fontWeight: '800', color: '#fff' },
+  programCardSub: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
+  startWorkoutBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20,
+    paddingHorizontal: 16, paddingVertical: 8, alignSelf: 'flex-start', marginTop: 4,
+  },
+  startWorkoutText: { color: '#fff', fontSize: 13, fontWeight: '700' },
 
   /* Streak card */
   streakCard: {
