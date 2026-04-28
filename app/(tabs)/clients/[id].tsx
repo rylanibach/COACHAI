@@ -27,7 +27,8 @@ export default function ClientDetailScreen() {
   const { sessions, loading: sessionsLoading } = useSessions(id);
   const { user } = useAuth();
   const { programs, getAssignment } = usePrograms(user?.id ?? '');
-  const activeAssignment = getAssignment(id ?? '');
+  const client = clients.find((c) => c.id === id);
+  const activeAssignment = getAssignment(client?.userId ?? '');
   const activeProgram = activeAssignment
     ? programs.find((p) => p.id === activeAssignment.programId)
     : null;
@@ -44,8 +45,6 @@ export default function ClientDetailScreen() {
         activeProgram?.durationWeeks ?? 1
       )
     : 0;
-
-  const client = clients.find((c) => c.id === id);
 
   if (clientsLoading) {
     return (
