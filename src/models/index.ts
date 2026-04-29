@@ -345,3 +345,12 @@ export interface StepLog {
   steps: number;
   createdAt: Date;
 }
+
+export interface ProgressPhoto {
+  id: string;
+  athleteId: string;
+  downloadUrl: string;
+  storageRef: string;          // Storage path, used for deletion
+  isSharedWithCoach: boolean;
+  capturedAt: Date;
+}
