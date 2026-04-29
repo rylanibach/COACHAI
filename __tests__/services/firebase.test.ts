@@ -9,6 +9,9 @@ jest.mock('firebase/auth', () => ({
 jest.mock('firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
 }));
+jest.mock('firebase/storage', () => ({
+  getStorage: jest.fn(() => ({})),
+}));
 jest.mock('expo-secure-store');
 
 import { getFirebaseApp, getDb, getFirebaseAuth } from '../../src/services/firebase';

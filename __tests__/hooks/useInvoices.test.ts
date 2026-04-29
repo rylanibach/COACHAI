@@ -9,6 +9,9 @@ jest.mock('firebase/auth', () => ({
   onAuthStateChanged: jest.fn(),
 }));
 jest.mock('expo-secure-store');
+jest.mock('firebase/storage', () => ({
+  getStorage: jest.fn(() => ({})),
+}));
 
 jest.mock('firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
