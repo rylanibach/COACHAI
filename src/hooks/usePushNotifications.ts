@@ -58,6 +58,42 @@ export async function cancelWorkoutReminder(): Promise<void> {
   }
 }
 
+// ─── Local photo reminder helpers (exported standalone) ──────────────────────
+
+const PHOTO_REMINDER_ID = 'photo-reminder';
+
+export async function schedulePhotoReminder(): Promise<void> {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(PHOTO_REMINDER_ID);
+  } catch {
+    // ignore — may not exist yet
+  }
+
+  await Notifications.scheduleNotificationAsync({
+    identifier: PHOTO_REMINDER_ID,
+    content: {
+      title: '📸 Progress check-in',
+      body: 'Take a progress photo to track your journey!',
+      data: { type: 'photo_remind' },
+      sound: 'default',
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+      weekday: 1,  // Sunday
+      hour: 9,
+      minute: 0,
+    },
+  });
+}
+
+export async function cancelPhotoReminder(): Promise<void> {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(PHOTO_REMINDER_ID);
+  } catch {
+    // ignore
+  }
+}
+
 // ─── Main hook ────────────────────────────────────────────────────────────────
 
 export function usePushNotifications(userId: string | undefined) {
@@ -168,6 +204,8 @@ export function usePushNotifications(userId: string | undefined) {
             );
           } else if (type === 'check_in') {
             router.push('/(tabs)/workout/check-in' as never);
+          } else if (type === 'photo_remind') {
+            router.push('/(tabs)/athlete-home' as never);
           }
         } catch (err) {
           console.warn('[usePushNotifications] Navigation error:', err);
