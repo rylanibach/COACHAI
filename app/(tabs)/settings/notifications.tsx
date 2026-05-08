@@ -17,6 +17,8 @@ import { getDb } from '@/src/services/firebase';
 import {
   scheduleWorkoutReminder,
   cancelWorkoutReminder,
+  schedulePhotoReminder,
+  cancelPhotoReminder,
 } from '@/src/hooks/usePushNotifications';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
@@ -27,6 +29,7 @@ type PrefKey =
   | 'appointment'
   | 'request'
   | 'workout_remind'
+  | 'photo_remind'
   | 'nutrition'
   | 'weekly_summary'
   | 'marketing';
@@ -45,6 +48,7 @@ const NOTIFICATION_SETTINGS: Setting[] = [
   { key: 'appointment',    label: 'Appointment Reminders', sub: 'When a session is scheduled or updated',     defaultValue: true },
   { key: 'request',        label: 'Coach Requests',        sub: 'When an athlete requests to work with you',  defaultValue: true,  coachOnly: true },
   { key: 'workout_remind', label: 'Workout Reminders',     sub: 'Daily reminder at 8 AM to log your workout', defaultValue: false, athleteOnly: true },
+  { key: 'photo_remind',   label: 'Weekly Photo Reminder', sub: 'Sunday reminder to upload a progress photo',  defaultValue: false, athleteOnly: true },
   { key: 'nutrition',      label: 'Nutrition Reminders',   sub: 'Daily reminder to log your meals',           defaultValue: false, athleteOnly: true },
   { key: 'weekly_summary', label: 'Weekly Summary',        sub: 'A recap of your week every Sunday',          defaultValue: true },
   { key: 'marketing',      label: 'Tips & Updates',        sub: 'Product news and fitness tips',              defaultValue: false },
@@ -94,6 +98,10 @@ export default function NotificationsScreen() {
       if (key === 'workout_remind') {
         if (newValue) await scheduleWorkoutReminder(8, 0);
         else await cancelWorkoutReminder();
+      }
+      if (key === 'photo_remind') {
+        if (newValue) await schedulePhotoReminder();
+        else await cancelPhotoReminder();
       }
     } catch (err) {
       console.error('Notification pref save error:', err);
