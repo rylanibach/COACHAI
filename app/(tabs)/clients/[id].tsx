@@ -21,6 +21,7 @@ import { usePrograms } from '@/src/hooks/usePrograms';
 import { useCoachCheckIns } from '@/src/hooks/useCoachCheckIns';
 import { useProgressData } from '@/src/hooks/useProgressData';
 import { ProgressChartCard } from '@/src/components/ProgressChartCard';
+import { ProgressPhotoGrid } from '@/src/components/ProgressPhotoGrid';
 
 export default function ClientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -251,6 +252,13 @@ export default function ClientDetailScreen() {
           />
         </View>
       ) : null}
+
+      {/* Progress photos */}
+      {client?.userId && (
+        <View style={styles.progressSection}>
+          <ProgressPhotoGrid athleteId={client.userId} readOnly />
+        </View>
+      )}
 
       {/* Action buttons */}
       <View style={styles.actionsRow}>
