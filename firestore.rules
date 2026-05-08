@@ -191,8 +191,7 @@ service cloud.firestore {
         && (resource.data.athleteId == request.auth.uid
             || resource.data.isSharedWithCoach == true);
       allow create: if request.auth != null
-        && request.auth.uid == request.resource.data.athleteId
-        && request.resource.data.isSharedWithCoach == true;
+        && request.auth.uid == request.resource.data.athleteId;
       allow update: if request.auth != null
         && resource.data.athleteId == request.auth.uid;
       allow delete: if request.auth != null

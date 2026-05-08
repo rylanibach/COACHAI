@@ -31,6 +31,7 @@ export interface User {
     appointment?: boolean;
     request?: boolean;
     workout_remind?: boolean;
+    photo_remind?: boolean;
     nutrition?: boolean;
     weekly_summary?: boolean;
     check_in?: boolean;
