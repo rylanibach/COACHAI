@@ -10,6 +10,7 @@ import { useTodayWorkout } from '@/src/hooks/useTodayWorkout';
 import { useAthleteCheckIn } from '@/src/hooks/useAthleteCheckIn';
 import { useProgressData } from '@/src/hooks/useProgressData';
 import { ProgressChartCard } from '@/src/components/ProgressChartCard';
+import { ProgressPhotoGrid } from '@/src/components/ProgressPhotoGrid';
 import { COLORS, SHADOWS } from '@/src/utils/constants';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -303,6 +304,7 @@ export default function AthleteHomeScreen() {
             color="#0EA5E9"
             chartId="steps"
           />
+          {user?.id && <ProgressPhotoGrid athleteId={user.id} />}
         </View>
       </ScrollView>
     </View>
